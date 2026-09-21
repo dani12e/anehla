@@ -1,0 +1,7 @@
+@import '../../../styles/token.css';
+
+.hero-container {
+  background-image: url('/images/Alhena.jpg');
+  background-size: cover;
+  background-position: center;
+}

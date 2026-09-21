@@ -1,0 +1,104 @@
+@import "../../styles/token.css";
+
+
+/* =====================================================
+   FOOTER
+   ===================================================== */
+
+.Footer-section {
+  padding: 70px 0 25px;
+
+  background: #010505;
+}
+
+.footer-container {
+  width: min(1200px, 90%);
+
+  margin: 0 auto;
+
+  display: flex;
+
+  justify-content: space-between;
+
+  gap: 4rem;
+}
+
+.footer-logo {
+  font-family: var(--font-one);
+
+  font-size: 2rem;
+
+  color: #ffffff;
+}
+
+.footer-brand p {
+  max-width: 250px;
+
+  margin-top: 1rem;
+
+  font-family: var(--font-two);
+
+  line-height: 1.6;
+
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.footer-links {
+  display: flex;
+
+  gap: 6rem;
+}
+
+.footer-links div {
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 0.8rem;
+}
+
+.footer-links h4 {
+  margin: 0 0 0.5rem;
+
+  font-family: var(--font-two);
+
+  font-size: 0.7rem;
+
+  letter-spacing: 0.15em;
+
+  color: #ffa600;
+}
+
+.footer-links a {
+  font-family: var(--font-two);
+
+  font-size: 0.85rem;
+
+  color: rgba(255, 255, 255, 0.55);
+
+  transition: color 0.2s ease;
+}
+
+.footer-links a:hover {
+  color: #1ca5af;
+}
+
+.footer-bottom {
+  width: min(1200px, 90%);
+
+  margin: 60px auto 0;
+
+  padding-top: 20px;
+
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+
+  display: flex;
+
+  justify-content: space-between;
+
+  font-family: var(--font-two);
+
+  font-size: 0.7rem;
+
+  color: rgba(255, 255, 255, 0.3);
+}

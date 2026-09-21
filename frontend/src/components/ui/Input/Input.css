@@ -1,0 +1,15 @@
+@import '../../../styles/token.css';
+
+.input{
+    border: none;
+    background-color: var(--colour-neutral-2);
+    padding: var(--spacing-medium);
+    margin: var(--spacing-small);
+    color: var(--colour-ink);
+    font-family: var(--font-two);
+}
+
+.input:focus{
+    outline: none;
+    border: 1px solid var(--colour-accent);
+}

@@ -1,0 +1,13 @@
+@import '../../../styles/token.css';
+
+.card {
+    position: relative;
+
+    background-color: var(--colour-primary);
+    padding: var(--spacing-large);
+
+  box-shadow: -10px 10px 0 var(--colour-accent);
+  margin: var(--spacing-large);
+  font-family: var(--font-two);
+}
+

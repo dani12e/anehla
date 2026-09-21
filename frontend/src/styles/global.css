@@ -1,0 +1,25 @@
+@import './token.css';
+
+html,
+body,
+#root {
+    background-image: url('/images/background.jpg');
+    background-size: cover;
+    background-position: center;
+    min-height: 100%;
+    animation: moveBackground 400 ease-in-out infinite alternate;
+}
+
+@keyframes moveBackground {
+    from {
+        background-position: 25% 30%;
+    }
+
+    to {
+        background-position: 75% 50%;
+    }
+}
+
+.app {
+    width: 50%;
+}

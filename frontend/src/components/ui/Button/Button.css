@@ -1,0 +1,14 @@
+@import '../../../styles/token.css';
+
+button{
+    border: none;
+    padding: var(--spacing-medium);
+    margin: var(--spacing-medium) var(--spacing-small);
+    background-color: var(--colour-accent);
+    font-family: var(--font-two);
+    color: var(--colour-ink);
+}
+button:hover{
+    background-color: var(--colour-accent-hover);
+    cursor: pointer;
+}

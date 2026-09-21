@@ -1,0 +1,74 @@
+@import "../../styles/token.css";
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  height: var(--spacing-xxlarge);
+  padding: 0 1.5rem;
+
+  background: none;
+
+  /* Fixed header */
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+
+  z-index: 1000;
+
+  transition: transform 0.8s ease;
+}
+
+.header.hide {
+  transform: translateY(-100%);
+}
+
+/* Logo */
+.logo-link {
+  display: flex;
+  align-items: center;
+  z-index: 2;
+}
+
+.logo {
+  height: 42px;
+  width: auto;
+  max-width: 220px;
+  object-fit: contain;
+}
+
+/* Center navigation */
+.nav {
+  display: flex;
+  gap: 2.5rem;
+  align-items: center;
+
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.nav-link {
+  color: var(--colour-accent);
+  text-decoration: none;
+  font-weight: 500;
+  transition: color 0.2s ease;
+  font-size: var(--font-size-body-2);
+}
+
+.nav-link:hover {
+  color: var(--colour-primary);
+}
+
+.nav-link.active {
+  color: var(--colour-primary);
+  font-weight: 600;
+}
+
+@media (min-width: 768px) {
+  .logo {
+    height: 48px;
+  }
+}
