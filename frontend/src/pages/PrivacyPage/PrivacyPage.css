@@ -132,6 +132,21 @@
   line-height: 1.7;
 }
 
+.privacy-sections a {
+  color: var(--colour-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.privacy-sections a:hover {
+  color: #ffffff;
+}
+
+.privacy-sections a:focus-visible {
+  outline: 2px solid #1ca5af;
+  outline-offset: 3px;
+}
+
 @media (max-width: 700px) {
   .privacy-hero { min-height: 460px; }
   .privacy-hero-content { padding: 120px 0 75px; }

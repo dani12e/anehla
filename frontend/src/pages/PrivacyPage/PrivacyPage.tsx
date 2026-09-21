@@ -15,7 +15,7 @@ function PrivacyPage() {
             <p>
               This policy explains how Anehla Technologies handles personal information when you visit this marketing website or join the Anehla waitlist.
             </p>
-            <p className="privacy-updated">Last updated: [LAST UPDATED DATE]</p>
+            <p className="privacy-updated">Last updated: September 21, 2026</p>
           </div>
         </section>
 
@@ -41,7 +41,7 @@ function PrivacyPage() {
 
               <section>
                 <h2>Waitlist information</h2>
-                <p>Joining the waitlist is optional. By joining, you consent to receiving updates about Anehla. You can ask us to stop sending updates at any time by contacting us at [PRIVACY EMAIL].</p>
+                <p>Joining the waitlist is optional. By joining, you consent to receiving updates about Anehla. You can ask us to stop sending updates at any time by contacting us at <a href="mailto:info@anehla.com">info@anehla.com</a>.</p>
               </section>
 
               <section>
@@ -66,12 +66,12 @@ function PrivacyPage() {
 
               <section>
                 <h2>Your rights</h2>
-                <p>Depending on where you live, you may have rights to request access to, correction of, deletion of, or restriction of processing of your personal information, or to object to certain processing. To make a request, contact us at [PRIVACY EMAIL].</p>
+                <p>Depending on where you live, you may have rights to request access to, correction of, deletion of, or restriction of processing of your personal information, or to object to certain processing. To make a request, contact us at <a href="mailto:info@anehla.com">info@anehla.com</a>.</p>
               </section>
 
               <section>
                 <h2>Children&apos;s privacy</h2>
-                <p>This marketing website is not directed to children. If you believe a child has provided personal information through the waitlist, please contact us at [PRIVACY EMAIL] so we can review the request.</p>
+                <p>This marketing website is not directed to children. If you believe a child has provided personal information through the waitlist, please contact us at <a href="mailto:info@anehla.com">info@anehla.com</a> so we can review the request.</p>
               </section>
 
               <section>
@@ -84,8 +84,8 @@ function PrivacyPage() {
                 <p>For privacy questions or requests, contact:</p>
                 <address>
                   Anehla Technologies<br />
-                  [PRIVACY EMAIL]<br />
-                  [COMPANY ADDRESS]
+                  <a href="mailto:info@anehla.com">info@anehla.com</a><br />
+                  {/* [COMPANY ADDRESS] */}
                 </address>
               </section>
             </div>
