@@ -1,6 +1,7 @@
 @import "../../styles/token.css";
 
 .header {
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -67,8 +68,77 @@
   font-weight: 600;
 }
 
+.menu-toggle {
+  display: none;
+}
+
 @media (min-width: 768px) {
   .logo {
     height: 48px;
+  }
+}
+
+@media (max-width: 767px) {
+  .header {
+    height: 60px;
+    padding: 0 1rem;
+    background: rgba(1, 5, 5, 0.96);
+  }
+
+  .logo {
+    height: 38px;
+  }
+
+  .menu-toggle {
+    display: grid;
+    gap: 5px;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: transparent;
+    color: #ffffff;
+    place-content: center;
+  }
+
+  .menu-toggle span {
+    display: block;
+    width: 19px;
+    height: 1px;
+    background: var(--colour-accent);
+  }
+
+  .menu-toggle:focus-visible {
+    outline: 2px solid #1ca5af;
+    outline-offset: 3px;
+  }
+
+  .nav {
+    display: none;
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    transform: none;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 0.5rem 1rem 1rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(1, 5, 5, 0.98);
+  }
+
+  .nav.is-open {
+    display: flex;
+  }
+
+  .nav-link {
+    padding: 0.85rem 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    font-size: 1rem;
+  }
+
+  .nav-link:last-child {
+    border-bottom: 0;
   }
 }
