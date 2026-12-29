@@ -1,4 +1,4 @@
-/* Order from back to front: section backgrounds, blocks, text. */
+/* Order from back to front: section backgrounds, grains, text. */
 .stage-canvas {
     position: fixed;
     /* Below the header: Chrome can crop a canvas that sits under an opaque sticky bar. */
@@ -24,7 +24,7 @@
 }
 
 .is-live .plan .plan-label-new {
-    color: var(--colour-ink);
+    top: 27%;
 }
 
 .is-live .stages {

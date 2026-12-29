@@ -3,8 +3,8 @@ import type { ReactNode } from 'react'
 import './Stage.css'
 
 /**
- * Wraps the page and draws the 3D blocks behind its text. The flat drawings
- * stay in place whenever the blocks cannot or should not run: no WebGL2,
+ * Wraps the page and draws the 3D grains behind its text. The flat drawings
+ * stay in place whenever the grains cannot or should not run: no WebGL2,
  * reduced motion, data saving, a very slow device, or before the code has loaded.
  */
 function Stage({ children }: { children: ReactNode }) {
