@@ -129,7 +129,7 @@ function HomePage() {
           </article>
         </section>
 
-        <section className="home-approach" aria-labelledby="approach-title">
+        <section id="approach" className="home-approach" aria-labelledby="approach-title">
           <div className="wrap">
             <h2 id="approach-title">How we work</h2>
             <ol>

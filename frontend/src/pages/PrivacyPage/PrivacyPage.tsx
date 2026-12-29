@@ -5,38 +5,28 @@ import "./PrivacyPage.css";
 function PrivacyPage() {
   return (
     <>
+      <a href="#main" className="skip-link">Skip to content</a>
       <Header />
-      <main className="privacy-page">
-        <section className="privacy-hero" aria-labelledby="privacy-title">
-          <div className="privacy-hero-glow" aria-hidden="true" />
-          <div className="privacy-hero-content">
-            <p className="privacy-eyebrow">ANEHLA TECHNOLOGIES</p>
-            <h1 id="privacy-title">Privacy Policy</h1>
+      <main id="main" className="privacy">
+        <div className="wrap">
+          <header>
+            <h1>Privacy policy</h1>
             <p>
-              This policy explains how Anehla Technologies handles personal information when you visit this marketing website or join the Anehla waitlist.
+              This policy explains how Anehla Technologies handles personal information when you visit
+              this website or join the Anehla waitlist. It applies while the Anehla product is in
+              development.
             </p>
-            <p className="privacy-updated">Last updated: September 21, 2026</p>
-          </div>
-        </section>
-
-        <section className="privacy-content" aria-label="Privacy Policy details">
-          <div className="privacy-content-inner">
-            <div className="privacy-introduction">
-              <p className="privacy-eyebrow">YOUR PRIVACY</p>
-              <p>
-                Anehla Technologies is a technology enterprise building intelligent products and technologies that turn complexity into opportunity. This policy applies to this website and its waitlist while the Anehla product is in development.
-              </p>
-            </div>
-
-            <div className="privacy-sections">
+            <p>Last updated: December 29, 2026</p>
+          </header>
+          <div className="privacy-sections">
               <section>
                 <h2>Information we collect</h2>
-                <p>We collect information you choose to provide through the waitlist, including your name and email address. If you select an area of interest, we also collect that selection.</p>
+                <p>We collect information you choose to provide through the waitlist, including your first name and email address.</p>
               </section>
 
               <section>
                 <h2>How we use information</h2>
-                <p>We use waitlist information to manage interest in Anehla, share product updates, and understand the interests represented by the waitlist. We may also use it to respond to a request you send us.</p>
+                <p>We use waitlist information to manage interest in Anehla and share product updates. We may also use it to respond to a request you send us.</p>
               </section>
 
               <section>
@@ -84,13 +74,11 @@ function PrivacyPage() {
                 <p>For privacy questions or requests, contact:</p>
                 <address>
                   Anehla Technologies<br />
-                  <a href="mailto:info@anehla.com">info@anehla.com</a><br />
-                  {/* [COMPANY ADDRESS] */}
+                  <a href="mailto:info@anehla.com">info@anehla.com</a>
                 </address>
               </section>
-            </div>
           </div>
-        </section>
+        </div>
       </main>
       <Footer />
     </>

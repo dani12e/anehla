@@ -102,10 +102,3 @@ svg {
 .text-link:hover {
     border-color: currentColor;
 }
-
-/* Inner pages still use the previous dark styles until they are rebuilt. */
-.products-page,
-.how-page,
-.privacy-page {
-    background: #020707;
-}
