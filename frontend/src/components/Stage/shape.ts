@@ -1,4 +1,4 @@
-/** Builds smooth surfaces out of triangles, then scatters grains over them. */
+/** Builds smooth surfaces out of triangles. */
 
 export type Vec = [number, number, number]
 export interface Finish { colour: Vec; metal: number }
@@ -6,11 +6,7 @@ export interface Point { p: Vec; n: Vec; finish: Finish; kind?: number; flow?: n
 
 /** Numbers per point: place 3, flow, normal 3, kind, colour 3, metal. */
 export const POINT_SIZE = 12
-/**
- * Kinds 1 to 4 spin with that rotor. Glow points are grains only, always drawn.
- * Upper and lower move apart when the logo opens.
- */
-export const GLOW = 6
+/** Kinds 1 to 4 spin with that rotor. Upper and lower move apart when the logo opens. */
 export const UPPER = 7
 export const LOWER = 8
 
@@ -45,19 +41,19 @@ class Numbers {
   get all() { return this.data.subarray(0, this.length) }
 }
 
-const pack = ({ p, n, finish: f, kind = 0, flow = -9 }: Point) => [...p, flow, ...n, kind, ...f.colour, f.metal]
 
 export class Shape {
   private numbers = new Numbers()
   get vertices() { return this.numbers.all }
-  /** Grains that never belong to a surface: halos, dust, falling light. */
   /** Where each separate piece starts, counted in numbers. */
-  private starts: number[] = []
-  loose: { share: number; at: (random: () => number) => Point }[] = []
+  private starts: [number, number][] = []
 
-  /** Everything built from here on moves as one piece when the form comes apart. */
-  piece() {
-    this.starts.push(this.vertices.length)
+  /**
+   * Everything built from here on moves as one piece. The turn, from 0 to 1,
+   * says when it moves; without one, pieces go in a mixed order.
+   */
+  piece(turn = ((this.starts.length + 1) * 0.618034) % 1) {
+    this.starts.push([this.vertices.length, turn])
   }
 
   /** Builds something around zero, then turns it and puts it in its place. */
@@ -75,20 +71,20 @@ export class Shape {
       }
   }
 
-  /** For every corner: the middle of its piece, and a number that tells pieces apart. */
+  /** For every corner: the middle of its piece, and that piece's turn. */
   pieces(): Float32Array {
     const v = this.vertices
     const out = new Float32Array((v.length / POINT_SIZE) * 4)
-    const starts = this.starts[0] === 0 ? this.starts : [0, ...this.starts]
-    starts.forEach((from, n) => {
-      const to = starts[n + 1] ?? v.length
+    const starts: [number, number][] = this.starts[0]?.[0] === 0 ? this.starts : [[0, 0], ...this.starts]
+    starts.forEach(([from, turn], n) => {
+      const to = starts[n + 1]?.[0] ?? v.length
       const [low, high] = [[9, 9, 9], [-9, -9, -9]]
       for (let i = from; i < to; i += POINT_SIZE)
         for (let k = 0; k < 3; k++) {
           low[k] = Math.min(low[k], v[i + k])
           high[k] = Math.max(high[k], v[i + k])
         }
-      const middle = [...low.map((l, k) => (l + high[k]) / 2), ((n + 1) * 0.618034) % 1]
+      const middle = [...low.map((l, k) => (l + high[k]) / 2), turn]
       for (let i = from; i < to; i += POINT_SIZE) out.set(middle, (i / POINT_SIZE) * 4)
     })
     return out
@@ -308,48 +304,6 @@ export class Shape {
         const corner = (i: number): Point => ({ p: [face[i][0], face[i][1], (side * depth) / 2], n: [0, 0, side], finish: look, kind })
         this.triangle(corner(a), corner(b), corner(c))
       }
-  }
-
-  /** Spreads grains evenly over every surface, in a shuffled order. */
-  grains(count: number): Float32Array {
-    let seed = 9
-    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
-    const data = new Float32Array(count * POINT_SIZE)
-    const order = Uint32Array.from({ length: count }, (_, i) => i)
-    for (let i = count - 1; i > 0; i--) {
-      const j = Math.floor(random() * (i + 1))
-      const swap = order[i]
-      order[i] = order[j]
-      order[j] = swap
-    }
-    let index = 0
-    for (const { share, at } of this.loose)
-      for (let k = Math.round(share * count); k > 0 && index < count; k--) data.set(pack(at(random)), order[index++] * POINT_SIZE)
-
-    const v = this.vertices
-    const step = POINT_SIZE * 3
-    const triangles = v.length / step
-    const sums = new Float64Array(triangles)
-    let total = 0
-    for (let i = 0; i < triangles; i++) {
-      const o = i * step
-      const [ex, ey, ez] = [v[o + 12] - v[o], v[o + 13] - v[o + 1], v[o + 14] - v[o + 2]]
-      const [fx, fy, fz] = [v[o + 24] - v[o], v[o + 25] - v[o + 1], v[o + 26] - v[o + 2]]
-      sums[i] = total += Math.sqrt((ey * fz - ez * fy) ** 2 + (ez * fx - ex * fz) ** 2 + (ex * fy - ey * fx) ** 2)
-    }
-    const left = count - index
-    for (let k = 0, i = 0; k < left; k++) {
-      const goal = ((k + random()) / left) * total
-      while (i < triangles - 1 && sums[i] < goal) i++
-      const root = Math.sqrt(random())
-      const second = root * (1 - random())
-      const third = root - second
-      const o = i * step
-      const to = order[index++] * POINT_SIZE
-      for (let m = 0; m < POINT_SIZE; m++) data[to + m] = v[o + m] * (1 - root) + v[o + 12 + m] * second + v[o + 24 + m] * third
-      data[to + 7] = v[o + 7]
-    }
-    return data
   }
 }
 

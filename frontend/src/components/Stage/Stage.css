@@ -1,4 +1,4 @@
-/* Order from back to front: section backgrounds, grains, text. */
+/* Order from back to front: section backgrounds, 3D drawings, text. */
 .stage-canvas {
     position: fixed;
     /* Below the header: Chrome can crop a canvas that sits under an opaque sticky bar. */
@@ -35,7 +35,7 @@
 
 .is-live .assembly-label {
     opacity: var(--open);
-    animation: label-in 0.6s 3.5s backwards;
+    animation: label-in 0.6s 2.5s backwards;
 }
 
 @keyframes label-in {

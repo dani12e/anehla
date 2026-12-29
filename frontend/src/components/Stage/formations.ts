@@ -1,6 +1,6 @@
 import { PARTS } from '../Mark/parts'
 import { STARS, STAR_LINES } from '../../pages/HomePage/stars'
-import { finish, GLOW, LOWER, outlineOf, Shape, unit, UPPER } from './shape'
+import { finish, LOWER, outlineOf, Shape, unit, UPPER } from './shape'
 import type { Finish, Vec } from './shape'
 
 /**
@@ -10,8 +10,6 @@ import type { Finish, Vec } from './shape'
 export interface Formation {
   /** The solid surface, as triangles. */
   mesh: Float32Array
-  /** The same surface as loose grains, for the journey between forms. */
-  grains: Float32Array
   /** Which piece each corner of the solid belongs to. */
   pieces: Float32Array
   yaw: number
@@ -23,10 +21,12 @@ export interface Formation {
   floor?: number
   /** How far the shadow's edge spreads. */
   blur?: number
+  /** Faint points of light around the stars: x, y, z and whether it is gold. */
+  glow?: Float32Array
   /** How far the form sits to the right of its slot's middle. */
   shift?: number
 }
-type Look = Omit<Formation, 'mesh' | 'grains' | 'pieces'>
+type Look = Omit<Formation, 'mesh' | 'pieces'>
 
 /** Centres of the drone's rotors, as x and z. */
 export const ROTORS = [-0.27, -0.24, 0.27, -0.24, -0.27, 0.24, 0.27, 0.24]
@@ -40,9 +40,8 @@ const PALE = finish('#E9ECEA', 0.1)
 const SILVER = finish('#C9CDCB', 0.85)
 const WHITE = finish('#FFFFFF', 0.1)
 
-const done = (shape: Shape, count: number, look: Look): Formation => ({
+const done = (shape: Shape, look: Look): Formation => ({
   mesh: shape.vertices,
-  grains: shape.grains(count),
   pieces: shape.pieces(),
   ...look,
 })
@@ -53,24 +52,28 @@ const DRAWN = 1310
 export const OPENING = 120 / DRAWN
 
 /** The logo, cut from solid gold, enamel and bronze, on pins that show when it opens. */
-export function letterA(count: number): Formation {
+export function letterA(): Formation {
   const at = (x: number, y: number): [number, number] => [(x - 2082) / DRAWN, (y - 985) / DRAWN]
   const shape = new Shape()
   const looks = { base: [BRONZE, LOWER], middle: [TEAL, 0], apex: [GOLD, UPPER] } as const
   for (const name of ['base', 'middle', 'apex'] as const)
-    for (const path of PARTS[name])
+    for (const path of PARTS[name]) {
+      shape.piece({ base: 0, middle: 0.4, apex: 0.9 }[name])
       shape.extrude(outlineOf(path).map(([x, y]) => at(x, y)), 175 / DRAWN, 13 / DRAWN, looks[name][0], looks[name][1])
-  for (const [x, top, bottom, upper, lower] of [[1922, 880, 1060, UPPER, 0], [2256, 880, 1060, UPPER, 0], [1806, 1240, 1410, 0, LOWER], [2352, 1240, 1410, 0, LOWER]])
+    }
+  for (const [x, top, bottom, upper, lower] of [[1922, 880, 1060, UPPER, 0], [2256, 880, 1060, UPPER, 0], [1806, 1240, 1410, 0, LOWER], [2352, 1240, 1410, 0, LOWER]]) {
+    shape.piece(1)
     shape.patch(20, 1, (u, v) => {
       const a = u * Math.PI * 2
       const [px, py] = at(x, v ? bottom : top)
       return { p: [px + (Math.cos(a) * 11) / DRAWN, py, (Math.sin(a) * 11) / DRAWN], n: [Math.cos(a), 0, Math.sin(a)], finish: SILVER, kind: v ? lower : upper }
     })
-  return done(shape, count, { yaw: -0.3, pitch: 0.07, sway: 0.3, floor: at(0, 1489.5)[1], shift: (2082 - 1600) / DRAWN - 0.5 })
+  }
+  return done(shape, { yaw: -0.3, pitch: 0.07, sway: 0.3, floor: at(0, 1489.5)[1], shift: (2082 - 1600) / DRAWN - 0.5 })
 }
 
 /** Monthly savings as stacks of coins. `heightAt` gives 0 (top) to 1 (bottom). */
-export function plan(count: number, aspect: number, heightAt: (x: number) => number): Formation {
+export function plan(aspect: number, heightAt: (x: number) => number): Formation {
   const shape = new Shape()
   const isNarrow = aspect > 0.4
   const stacks = isNarrow ? 9 : 17
@@ -88,12 +91,15 @@ export function plan(count: number, aspect: number, heightAt: (x: number) => num
   for (let i = 0; i < stacks; i++) {
     const x = (i + 0.5) * step
     const coins = Math.max(1, Math.round(((1 - heightAt(x)) * aspect) / thick))
-    for (let k = 0; k < coins; k++) coin([x - 0.5 + wobble(i * 7 + k * 3), floor - (k + 0.5) * thick, wobble(i * 5 + k * 4 + 1)], x < 0.25 ? SILVER : GOLD, k === coins - 1)
+    for (let k = 0; k < coins; k++) {
+      shape.piece((i / stacks) * 0.62 + (k / (aspect / thick)) * 0.38)
+      coin([x - 0.5 + wobble(i * 7 + k * 3), floor - (k + 0.5) * thick, wobble(i * 5 + k * 4 + 1)], x < 0.25 ? SILVER : GOLD, k === coins - 1)
+    }
   }
-  return done(shape, count, { yaw: 0, pitch: 0.3, sway: 0.12, floor, blur: 0.022 })
+  return done(shape, { yaw: 0, pitch: 0.3, sway: 0.12, floor, blur: 0.022 })
 }
 
-export function solarGrid(count: number): Formation {
+export function solarGrid(): Formation {
   const floor = 0.2
   const s = new Shape()
   const [rise, run] = [Math.sin(0.6) * 0.085, Math.cos(0.6) * 0.085]
@@ -153,10 +159,10 @@ export function solarGrid(count: number): Formation {
     s.tube(a, b, t, t, INK, flow)
   }
   for (const z of [-0.24, 0, 0.24]) s.ellipsoid([0.18, y, z], [t * 1.6, t * 1.6, t * 1.6], INK, 14)
-  return done(s, count, { yaw: 0.5, pitch: 0.55, sway: 0.5, floor })
+  return done(s, { yaw: 0.5, pitch: 0.55, sway: 0.5, floor })
 }
 
-export function drone(count: number): Formation {
+export function drone(): Formation {
   const s = new Shape()
   s.ellipsoid([0, -0.028, 0], [0.108, 0.038, 0.15], TEAL, 56)
   s.ellipsoid([0, -0.05, -0.012], [0.058, 0.024, 0.088], INK, 44)
@@ -195,7 +201,7 @@ export function drone(count: number): Formation {
     s.tube([sx * 0.115, 0.13, -0.135], [sx * 0.115, 0.13, 0.135], 0.0058, 0.0058, INK)
     for (const z of [-0.135, 0.135]) s.ellipsoid([sx * 0.115, 0.13, z], [0.0058, 0.0058, 0.0058], INK, 12)
   }
-  return done(s, count, { yaw: 0.62, pitch: 0.42, sway: 0.7, hover: 0.016, floor: 0.27 })
+  return done(s, { yaw: 0.62, pitch: 0.42, sway: 0.7, hover: 0.016, floor: 0.27 })
 }
 
 const COPPER = finish('#C77B45', 1)
@@ -308,13 +314,14 @@ export function components(): Formation {
     [cell, [-0.48, 0.24, -0.04], 0.95],
   ]
   list.forEach(([build, at, size], i) => {
-    s.piece()
-    s.put(at, [Math.sin(i * 2.1), Math.cos(i * 1.3) * 0.6, Math.sin(i * 0.7 + 1)], i ? 0.5 + ((i * 0.618) % 1) * 1.1 : 0.55, size, build)
+    // The board comes first and keeps still, with its parts facing the visitor.
+    s.piece(i ? undefined : 0.5)
+    s.put(at, i ? [Math.sin(i * 2.1), Math.cos(i * 1.3) * 0.6, Math.sin(i * 0.7 + 1)] : [1, 0.35, 0.2], i ? 0.5 + ((i * 0.618) % 1) * 1.1 : -0.95, size, build)
   })
-  return { mesh: s.vertices, pieces: s.pieces(), grains: new Float32Array(0), yaw: 0, pitch: 0, sway: 0 }
+  return { mesh: s.vertices, pieces: s.pieces(), yaw: 0, pitch: 0, sway: 0 }
 }
 
-export function gemini(count: number): Formation {
+export function gemini(): Formation {
   const s = new Shape()
   // Matches the flat drawing: hours to degrees, and east on the left.
   const at = (name: keyof typeof STARS): Vec => [
@@ -322,28 +329,31 @@ export function gemini(count: number): Formation {
     ((35 - STARS[name][1]) * 20 + 14 - 245) / 560,
     ((STARS[name][2] * 37) % 11) / 70 - 0.07,
   ]
+  const glow: number[] = []
+  const shine = (n: number) => Math.abs(Math.sin(n * 12.9898) * 43758.5453) % 1
+  // From west to east, each star lights up and then the lines that leave it.
+  const turnOf = (c: Vec) => 0.5 - c[0] * 0.9
   for (const line of STAR_LINES)
-    for (let i = 1; i < line.length; i++) s.tube(at(line[i - 1]), at(line[i]), 0.0011, 0.0011, SILVER)
+    for (let i = 1; i < line.length; i++) {
+      const [a, b] = [at(line[i - 1]), at(line[i])]
+      s.piece(Math.min(1, Math.max(turnOf(a), turnOf(b)) + 0.08))
+      s.tube(a, b, 0.0011, 0.0011, SILVER)
+    }
   for (const name of Object.keys(STARS) as (keyof typeof STARS)[]) {
     const isAlhena = name === 'gamma'
     const r = STARS[name][2] * (isAlhena ? 0.0046 : 0.0027)
     const c = at(name)
-    const look = isAlhena ? GOLD : WHITE
-    s.ellipsoid(c, [r, r, r], look, isAlhena ? 60 : 28)
-    s.loose.push({
-      share: isAlhena ? 0.045 : 0.004,
-      at: (random) => {
-        const h = random() * 2 - 1
-        const a = random() * Math.PI * 2
-        const q = r * (1.05 + (isAlhena ? 2.2 : 1.9) * random() ** 2.6)
-        const n: Vec = [Math.cos(a) * Math.sqrt(1 - h * h), h, Math.sin(a) * Math.sqrt(1 - h * h)]
-        return { p: n.map((v, i) => c[i] + v * q) as Vec, n, kind: GLOW, finish: look }
-      },
-    })
+    s.piece(Math.max(0, Math.min(1, turnOf(c))))
+    s.ellipsoid(c, [r, r, r], isAlhena ? GOLD : WHITE, isAlhena ? 60 : 28)
+    for (let i = 0; i < (isAlhena ? 2600 : 220); i++) {
+      const n = glow.length
+      const h = shine(n) * 2 - 1
+      const a = shine(n + 1) * Math.PI * 2
+      const q = r * (1.05 + (isAlhena ? 2.2 : 1.9) * shine(n + 2) ** 2.6)
+      const flat = Math.sqrt(1 - h * h)
+      glow.push(c[0] + Math.cos(a) * flat * q, c[1] + h * q, c[2] + Math.sin(a) * flat * q, Number(isAlhena))
+    }
   }
-  s.loose.push({
-    share: 0.025,
-    at: (random) => ({ p: [random() * 1.5 - 0.75, random() * 1.2 - 0.6, -0.1 - random() * 0.5], n: [0, 0, 1], kind: GLOW, finish: SILVER }),
-  })
-  return done(s, count, { yaw: 0, pitch: 0, sway: 1.1 })
+  for (let i = 0; i < 1400; i++) glow.push(shine(i + 0.3) * 1.5 - 0.75, shine(i + 0.5) * 1.2 - 0.6, -0.1 - shine(i + 0.7) * 0.5, 0)
+  return done(s, { yaw: 0, pitch: 0, sway: 1.1, glow: new Float32Array(glow) })
 }

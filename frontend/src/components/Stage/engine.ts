@@ -1,21 +1,19 @@
-import { createRenderer, MAX_WORDS } from './renderer'
-import type { Pose } from './renderer'
+import { createRenderer, DROP, GLIDE, GROW, LOOSE, MAX_WORDS, WHOLE } from './renderer'
+import type { Act, Pose } from './renderer'
 import { components, drone, gemini, letterA, OPENING, plan, solarGrid } from './formations'
 import type { Formation } from './formations'
 
 /**
- * One material forms every drawing on the page: solid at rest, fine grains in motion.
- *
- * Each drawing has a slot in the page, marked with data-slot. It rests
- * in the slot nearest the middle of the screen and, as the page scrolls, flows
- * on to form the next one. The solar grid and the drone instead trade solid
- * pieces: panels let go, components drift past, the aircraft is put together. Slots are ordinary elements, so layout stays in CSS.
+ * Moves the 3D drawings on the page. Each has a slot, marked with data-slot, so
+ * layout stays in CSS. As the page scrolls, the logo closes, coins drop into
+ * stacks, the solar grid is put together and then trades its pieces for a drone's
+ * by way of loose components, the drone flies off, and the stars light up.
  */
 
-const INTRO_MS = 2900
+const INTRO_MS = 1900
 /** Once formed, the logo opens into its three parts. */
 const OPEN_MS = 900
-/** Grains in flight fade away close to anything people read. */
+/** Loose pieces shrink away close to anything people read. */
 const READABLE = '.home h1, .home h2, .home h3, .home p, .home .btn, .home .text-link, .home-approach svg, .waitlist-form'
 const clamp = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v)
 
@@ -29,8 +27,7 @@ export function startStage(canvas: HTMLCanvasElement, root: HTMLElement, onTooSl
   const slots = [...root.querySelectorAll<HTMLElement>('[data-slot]')]
   const readable = [...root.querySelectorAll<HTMLElement>(READABLE)]
   const small = window.innerWidth < 700
-  const count = small ? 26000 : 60000
-  const renderer = createRenderer(canvas, count)
+  const renderer = createRenderer(canvas)
   if (!renderer || !slots.length) return null
 
   let width = 0
@@ -40,12 +37,13 @@ export function startStage(canvas: HTMLCanvasElement, root: HTMLElement, onTooSl
   let slowness = 16 // running average, in milliseconds per frame
   const formations: (Formation | undefined)[] = []
   const solarAt = slots.findIndex((slot) => slot.dataset.slot === 'solar')
+  const droneAt = slots.findIndex((slot) => slot.dataset.slot === 'drone')
   const kit = slots.length // the loose components are kept after the slots' own forms
   const logo = slots[0].querySelector('svg')
 
   const build = (slot: HTMLElement): Formation => {
     switch (slot.dataset.slot) {
-      case 'a': return letterA(count)
+      case 'a': return letterA()
       case 'plan': {
         const box = slot.getBoundingClientRect()
         const points = [...slot.querySelectorAll<SVGPathElement>('[data-curve]')].flatMap((path) => {
@@ -57,14 +55,14 @@ export function startStage(canvas: HTMLCanvasElement, root: HTMLElement, onTooSl
           const [a, b] = [points[next - 1], points[next]]
           return (a.y + (b.y - a.y) * clamp((i / 4 - a.x) / (b.x - a.x || 1))) / 100
         })
-        return plan(count, box.height / box.width, (x) => {
+        return plan(box.height / box.width, (x) => {
           const i = Math.min(399, Math.floor(x * 400))
           return heights[i] + (heights[i + 1] - heights[i]) * (x * 400 - i)
         })
       }
-      case 'solar': return solarGrid(count)
-      case 'drone': return drone(count)
-      default: return gemini(count)
+      case 'solar': return solarGrid()
+      case 'drone': return drone()
+      default: return gemini()
     }
   }
   const ready = (i: number): Formation => {
@@ -163,34 +161,53 @@ export function startStage(canvas: HTMLCanvasElement, root: HTMLElement, onTooSl
     pointer.y += (pointer.toY - pointer.y) * (1 - Math.exp(-dt * 11))
 
     const from = Math.min(Math.floor(progress), slots.length - 1)
-    const to = Math.min(from + 1, slots.length - 1)
     const travel = progress - from
-    const poseA = pose(from, time)
-    const poseB = to === from || (travel === 0 && !formations[to]) ? poseA : pose(to, time)
+    const isTrading = from === solarAt && travel > 0
 
     let wordCount = 0
-    if (travel > 0 || intro < 1 || pointer.force > 0.02)
+    if (isTrading)
       for (const element of readable) {
         const box = element.getBoundingClientRect()
         if (box.bottom < offset - 46 || box.top > height + offset + 46 || wordCount === MAX_WORDS) continue
         words.set([box.left, box.top - offset, box.right, box.bottom - offset], wordCount++ * 4)
       }
 
-    const isPieces = from === solarAt && travel > 0 && to !== from
-    const resting = travel < 0.5 ? from : to
-    const { floor, blur = 0.046 } = ready(resting)
-    const settled = floor === undefined ? 0 : clamp(1 - Math.min(travel, 1 - travel) * 5) * clamp((intro - 0.75) / 0.25)
-    renderer.draw({
-      open, between: isPieces ? readyKit() : null,
+    const shadowOf = (i: number, strength: number) => {
+      const { floor, blur = 0.046 } = ready(i)
+      return floor === undefined ? undefined : { ground: floor + (i === 0 ? open * OPENING : 0), blur, strength: clamp(strength) }
+    }
+    const whole = (i: number, at = pose(i, time)): Act => ({ index: i, pose: at, style: WHOLE, clock: 1, shadow: shadowOf(i, 1) })
+    const arriving = (i: number): Act => {
+      const at = pose(i, time)
+      const shadow = shadowOf(i, travel * 4 - 3)
+      if (i === slots.length - 1) return { index: i, pose: at, style: GROW, clock: travel, pace: [0.45, 0.35, 0.2], shadow }
+      if (i === solarAt) return { index: i, pose: at, style: GLIDE, clock: travel, pace: [0.3, 0.3, 0.38], cloud: [at.x, at.y, at.scale, 0.35], shadow }
+      return { index: i, pose: at, style: DROP, clock: travel, pace: [0.5, 0.36, 0.14], shadow }
+    }
+
+    const acts: Act[] = []
+    if (intro < 1 && progress === 0) {
+      const at = pose(0, time)
+      acts.push({ index: 0, pose: at, style: GLIDE, clock: intro, pace: [0, 0.35, 0.65], cloud: [at.x, at.y, at.scale * 0.9, 0.3], shadow: shadowOf(0, intro * 4 - 3) })
+    } else if (isTrading) {
+      const [a, b] = [pose(from, time), pose(from + 1, time)]
       // On a phone the text sits between the two drawings, so the pieces hurry past it.
-      crossing: isPieces && width < 700 ? clamp((travel - 0.42) / 0.18) : travel,
-      from, to: poseB === poseA ? from : to, poseA, poseB, time, travel: poseB === poseA ? 0 : travel, intro,
-      pointer: [pointer.x, pointer.y, pointer.force * (isPieces ? clamp(1 - Math.min(travel, 1 - travel) * 14) : 1), small ? 80 : 135],
-      words, wordCount,
-      shadow: settled > 0
-        ? { index: resting, pose: travel < 0.5 ? poseA : poseB, ground: floor! + (resting === 0 ? open * OPENING : 0), strength: settled * 0.34, blur }
-        : null,
-    })
+      const across = width < 700 ? clamp((travel - 0.42) / 0.18) : travel
+      const cloud: Act['cloud'] = [a.x + (b.x - a.x) * across, a.y + (b.y - a.y) * across, a.scale + (b.scale - a.scale) * across, 1]
+      if (travel < 0.65) acts.push({ index: from, pose: a, style: GLIDE, clock: travel, pace: [0.02, 0.2, 0.42], isLeaving: true, cloud, shadow: shadowOf(from, 1 - travel * 5) })
+      if (travel > 0.4) acts.push({ index: from + 1, pose: b, style: GLIDE, clock: travel, pace: [0.4, 0.18, 0.4], cloud, shadow: shadowOf(from + 1, travel * 5 - 4) })
+      if (travel > 0.1) acts.push({ index: readyKit(), pose: { x: 0, y: 0, scale: cloud[2], m: [1, 0, 0, 0, 1, 0, 0, 0, 1] }, style: LOOSE, clock: travel, cloud, goal: b })
+    } else {
+      // The logo, the coins and the finished drone scroll away with the page.
+      if (from > 0 && from !== droneAt && from !== slots.length - 1 && slots[from - 1].getBoundingClientRect().bottom > offset) acts.push(whole(from - 1))
+      if (from === droneAt && travel > 0) {
+        const at = pose(from, time)
+        const gone = clamp((travel - 0.05) / 0.6) ** 2
+        if (gone < 1) acts.push({ ...whole(from, { ...at, x: at.x + gone * at.scale * 0.55, y: at.y - gone * at.scale * 0.5, scale: at.scale * (1 - gone) }), shadow: shadowOf(from, 1 - travel * 8) })
+      } else acts.push(whole(from))
+      if (travel > 0) acts.push(arriving(from + 1))
+    }
+    renderer.draw({ acts, time, open, pointer: [pointer.x, pointer.y, pointer.force, small ? 80 : 135], words, wordCount })
   }
 
   const aim = (event: PointerEvent) => {
