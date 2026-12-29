@@ -1,0 +1,37 @@
+.assembly {
+    --open: 1;
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.assembly-part {
+    transform: translateY(calc(var(--shift) * var(--open)));
+}
+
+.assembly-guides path {
+    stroke: var(--colour-ink);
+    stroke-width: 2.5;
+    stroke-dasharray: 10 9;
+    opacity: calc(var(--open) * 0.5);
+}
+
+.assembly-label path {
+    stroke: var(--colour-ink);
+    stroke-width: 2.5;
+}
+
+.assembly-label circle,
+.assembly-label text {
+    fill: var(--colour-ink);
+}
+
+.assembly-label text {
+    font: 500 46px var(--font-two);
+}
+
+@media (max-width: 760px) {
+    .assembly-label text {
+        font-size: 58px;
+    }
+}

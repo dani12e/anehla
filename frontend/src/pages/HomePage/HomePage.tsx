@@ -1,864 +1,183 @@
-import { useState } from "react";
-import type { FormEvent } from "react";
-import { NavLink } from "react-router-dom";
-import Header from "../../components/Header/Header";
-import "./HomePage.css";
-import Footer from "../../components/Footer/Footer";
+import { Link } from 'react-router-dom'
+import Header from '../../components/Header/Header'
+import Footer from '../../components/Footer/Footer'
+import AssemblyMark from '../../components/Mark/AssemblyMark'
+import Stage from '../../components/Stage/Stage'
+import Mark from '../../components/Mark/Mark'
+import type { PartName } from '../../components/Mark/Mark'
+import WaitlistForm from '../../components/WaitlistForm/WaitlistForm'
+import { Drone, Gemini, Savings, SolarGrid } from './drawings'
+import './HomePage.css'
+
+const STAGES = [
+  { name: 'Understand', text: 'Anehla learns the shape of your finances: what comes in, what goes out, and what you are saving for.' },
+  { name: 'Notice', text: 'Your rent goes up. Anehla sees that your savings plan no longer fits, and tells you.' },
+  { name: 'Talk', text: 'You ask what it means for the year, and talk through the options in plain language.' },
+  { name: 'Adapt', text: 'You choose a new pace, and the plan is updated around your life as it is now.' },
+]
+
+const STEPS: { name: string; filled: PartName[]; text: string }[] = [
+  { name: 'Identify', filled: ['base'], text: 'We start with a problem that matters, and with the people, businesses and places it affects.' },
+  { name: 'Build', filled: ['base', 'middle'], text: 'We turn what we learn into something practical, combining the disciplines the problem calls for.' },
+  { name: 'Evolve', filled: ['base', 'middle', 'apex'], text: 'We keep learning and improving as technology, markets and people’s needs change.' },
+]
 
 function HomePage() {
-  const [isSubmitted, setIsSubmitted] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submissionError, setSubmissionError] = useState("");
-
-  const handleWaitlistSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setSubmissionError("");
-    const form = event.currentTarget;
-
-    const accessKey = import.meta.env.VITE_WEB3FORMS_ACCESS_KEY;
-    if (!accessKey) {
-      setSubmissionError("The waitlist is not configured yet. Please try again later.");
-      return;
-    }
-
-    setIsSubmitting(true);
-
-    try {
-      const formData = new FormData(form);
-      formData.append("access_key", accessKey);
-      formData.append("subject", "New Anehla waitlist submission");
-
-      const response = await fetch("https://api.web3forms.com/submit", {
-        method: "POST",
-        body: formData,
-      });
-      const result: { success?: boolean; message?: string } = await response.json();
-
-      if (!response.ok || !result.success) {
-        throw new Error(result.message || "We could not submit your request.");
-      }
-
-      form.reset();
-      setIsSubmitted(true);
-    } catch (error) {
-      setSubmissionError(
-        error instanceof Error ? error.message : "We could not submit your request. Please try again."
-      );
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
   return (
-    <main className="home-page">
-      <section className="Header-section">
-        <Header />
-      </section>
+    <>
+      <a href="#main" className="skip-link">Skip to content</a>
+      <Header />
+      <Stage>
+      <main id="main" className="home">
+        <section className="wrap home-hero">
+          <div>
+            <h1>We turn complexity into opportunity.</h1>
+            <p>
+              Anehla Technologies is a technology enterprise. We build intelligent products and
+              systems across industries, starting with personal finance.
+            </p>
+            <div className="home-hero-actions">
+              <Link to="/#building" className="btn">See what we’re building</Link>
+              <Link to="/about" className="text-link">About the company</Link>
+            </div>
+          </div>
+          <div className="home-hero-figure" data-slot="a"><AssemblyMark /></div>
+        </section>
 
-      {/* =========================
-          HERO
-      ========================= */}
-
-      <section className="Hero-section" id="home">
-
-        <div className="hero-background"></div>
-
-        <img
-          src="/images/Alhena.png"
-          alt=""
-          className="floating-star"
-        />
-
-        <div className="hero-text">
-
-          <p className="hero-eyebrow">
-            ANEHLA TECHNOLOGIES
+        <section className="wrap home-intro" aria-label="Who we are">
+          <p className="home-mission">
+            <span>Our mission</span>
+            We build intelligent products and technologies that turn complexity into opportunity.
           </p>
-
-          <h1 className="hero-main-text">
-            Building the Infrastructure
-            <br />
-            for Tomorrow's Value
-          </h1>
-
-          <p className="hero-sub-text">
-            A technology enterprise building intelligent products and
-            solutions for a changing world.
-          </p>
-
-          <div className="hero-actions">
-            <a href="#product" className="hero-button">
-              Explore Anehla
-            </a>
-
-            <a href="#about" className="hero-secondary-button">
-              Discover more
-            </a>
-          </div>
-
-        </div>
-
-        <div className="hero-scroll">
-          <span>Scroll to explore</span>
-          <div className="scroll-line"></div>
-        </div>
-
-      </section>
-
-
-      {/* =========================
-          THE IDEA
-      ========================= */}
-
-      <section className="Idea-section" id="about">
-
-        <div className="section-container">
-
-          <div className="section-label">
-            <span>01</span>
-            <span>THE IDEA</span>
-          </div>
-
-          <div className="idea-content">
-
-            <div className="idea-heading">
-              <h2>
-                We build
-                <span> what comes next.</span>
-              </h2>
-            </div>
-
-            <div className="idea-description">
-
-              <p>
-                Anehla Technologies is a technology enterprise focused on
-                building intelligent products and solutions that solve
-                real-world problems and create meaningful value.
-              </p>
-
-              <p>
-                We combine technology, innovation, and strategic thinking
-                to create products designed for the needs of today while
-                preparing for the opportunities of tomorrow.
-              </p>
-
-            </div>
-
-          </div>
-
-        </div>
-
-      </section>
-
-
-      {/* =========================
-          APPROACH
-      ========================= */}
-
-      <section className="Approach-section">
-
-        <div className="section-container">
-
-          <div className="section-label">
-            <span>02</span>
-            <span>OUR APPROACH</span>
-          </div>
-
-          <div className="approach-header">
-
-            <h2>
-              From problems
-              <br />
-              <span>to possibilities.</span>
-            </h2>
-
+          <div className="home-intro-text">
             <p>
-              We don't build technology for technology's sake.
-              We identify meaningful problems, build practical solutions,
-              and evolve them as the world changes.
+              Some problems need software. Others need software, electronics and engineering
+              working together. We are set up to follow the problem, not a single industry.
             </p>
-
-          </div>
-
-
-          <div className="approach-grid">
-
-            <article className="approach-card">
-
-              <div className="card-number">
-                01
-              </div>
-
-              <div className="card-icon">
-                ◇
-              </div>
-
-              <h3>
-                Identify
-              </h3>
-
-              <p>
-                Find problems that matter and understand the people,
-                businesses, and environments affected by them.
-              </p>
-
-            </article>
-
-
-            <article className="approach-card featured-card">
-
-              <div className="card-number">
-                02
-              </div>
-
-              <div className="card-icon">
-                ✦
-              </div>
-
-              <h3>
-                Build
-              </h3>
-
-              <p>
-                Turn ideas into intelligent products and solutions
-                that are useful, accessible, and built to create value.
-              </p>
-
-            </article>
-
-
-            <article className="approach-card">
-
-              <div className="card-number">
-                03
-              </div>
-
-              <div className="card-icon">
-                ↗
-              </div>
-
-              <h3>
-                Evolve
-              </h3>
-
-              <p>
-                Continue learning, adapting, and improving as technology,
-                markets, and people's needs change.
-              </p>
-
-            </article>
-
-          </div>
-
-        </div>
-
-      </section>
-
-
-      {/* =========================
-          PRODUCT
-      ========================= */}
-
-      <section className="Product-section" id="product">
-
-        <div className="section-container">
-
-          <div className="section-label">
-            <span>03</span>
-            <span>OUR FIRST PRODUCT</span>
-          </div>
-
-
-          <div className="product-content">
-
-            <div className="product-info">
-
-              <p className="product-overline">
-                ANEHLA
-              </p>
-
-              <h2>
-                Your money is personal.
-                <span>Your plan should be too.</span>
-              </h2>
-
-              <p className="product-description">
-                Anehla is a personal finance companion designed to help
-                people understand their finances, recognize what's
-                changing, and make more informed decisions.
-              </p>
-
-              <div className="product-features">
-
-                <div className="product-feature">
-                  <span>01</span>
-                  <p>Understand your finances</p>
-                </div>
-
-                <div className="product-feature">
-                  <span>02</span>
-                  <p>Discover meaningful changes</p>
-                </div>
-
-                <div className="product-feature">
-                  <span>03</span>
-                  <p>Adapt as your circumstances change</p>
-                </div>
-
-              </div>
-
-              <a href="#product-loop" className="product-button">
-                Discover Anehla
-                <span>→</span>
-              </a>
-
-            </div>
-
-
-            <div className="product-visual">
-
-              <div className="glow-orb"></div>
-
-              <div className="phone-shadow"></div>
-
-              <div className="phone">
-
-                <div className="phone-screen">
-
-                  <div className="phone-header">
-                    <span>ANEHLA</span>
-                    <span>•••</span>
-                  </div>
-
-                  <div className="phone-greeting">
-                    Good morning
-                  </div>
-
-                  <div className="phone-balance-label">
-                    Available balance
-                  </div>
-
-                  <div className="phone-balance">
-                    ₦24,500
-                  </div>
-
-                  <div className="phone-chart">
-                    <div></div>
-                    <div></div>
-                    <div></div>
-                    <div></div>
-                    <div></div>
-                    <div></div>
-                  </div>
-
-                  <div className="phone-insight">
-
-                    <div className="insight-dot">
-                      ✦
-                    </div>
-
-                    <div>
-                      <strong>
-                        Anehla noticed something
-                      </strong>
-
-                      <small>
-                        Your spending pattern changed.
-                      </small>
-                    </div>
-
-                  </div>
-
-                </div>
-
-              </div>
-
-            </div>
-
-          </div>
-
-        </div>
-
-      </section>
-
-
-      {/* =========================
-          PRODUCT LOOP
-      ========================= */}
-
-      <section className="Product-loop-section" id="product-loop">
-
-        <div className="section-container">
-
-          <div className="section-label">
-            <span>04</span>
-            <span>THE ANEHLA LOOP</span>
-          </div>
-
-
-          <div className="loop-heading">
-
-            <h2>
-              More than
-              <span> tracking.</span>
-            </h2>
-
             <p>
-              Anehla is designed around an ongoing relationship with
-              your finances rather than a one-time snapshot.
+              Our interests span software, artificial intelligence, engineering, electronics,
+              intelligent systems and infrastructure.
             </p>
-
           </div>
+        </section>
 
-
-          <div className="loop">
-
-            <div className="loop-item">
-
-              <div className="loop-number">
-                01
+        <section id="building" className="home-product" aria-labelledby="product-title">
+          <div className="wrap">
+            <div className="home-product-head">
+              <div>
+                <p className="status">In development</p>
+                <h2 id="product-title">Anehla, a personal finance companion</h2>
               </div>
-
-              <div className="loop-line"></div>
-
-              <h3>
-                Understand
-              </h3>
-
-              <p>
-                See what is happening with your money.
-              </p>
-
-            </div>
-
-
-            <div className="loop-item">
-
-              <div className="loop-number">
-                02
-              </div>
-
-              <div className="loop-line"></div>
-
-              <h3>
-                Notice
-              </h3>
-
-              <p>
-                Recognize changes and patterns that matter.
-              </p>
-
-            </div>
-
-
-            <div className="loop-item">
-
-              <div className="loop-number">
-                03
-              </div>
-
-              <div className="loop-line"></div>
-
-              <h3>
-                Talk
-              </h3>
-
-              <p>
-                Explore your situation through conversation.
-              </p>
-
-            </div>
-
-
-            <div className="loop-item">
-
-              <div className="loop-number">
-                04
-              </div>
-
-              <div className="loop-line"></div>
-
-              <h3>
-                Adapt
-              </h3>
-
-              <p>
-                Adjust your plans as your circumstances evolve.
-              </p>
-
-            </div>
-
-          </div>
-
-        </div>
-
-      </section>
-
-
-      {/* =========================
-          PRODUCT SHOWCASE
-      ========================= */}
-
-      <section className="Showcase-section">
-
-        <div className="section-container">
-
-          <div className="section-label">
-            <span>05</span>
-            <span>INSIDE ANEHLA</span>
-          </div>
-
-
-          <div className="showcase-heading">
-
-            <h2>
-              Intelligence that
-              <span> moves with you.</span>
-            </h2>
-
-            <p>
-              Anehla brings your financial information, insights,
-              and conversations together in one experience.
-            </p>
-
-          </div>
-
-
-          <div className="showcase-grid">
-
-            <div className="showcase-card dashboard-card">
-
-              <div className="showcase-card-header">
-                <span>01</span>
-                <span>DASHBOARD</span>
-              </div>
-
-              <div className="fake-dashboard">
-
-                <div className="fake-balance">
-                  <small>Total balance</small>
-                  <strong>₦184,200</strong>
-                </div>
-
-                <div className="fake-bars">
-                  <span></span>
-                  <span></span>
-                  <span></span>
-                  <span></span>
-                  <span></span>
-                  <span></span>
-                  <span></span>
-                </div>
-
-              </div>
-
-            </div>
-
-
-            <div className="showcase-card insight-card">
-
-              <div className="showcase-card-header">
-                <span>02</span>
-                <span>INSIGHT</span>
-              </div>
-
-              <div className="insight-display">
-
-                <div className="large-star">
-                  ✦
-                </div>
-
-                <h3>
-                  Anehla noticed something.
-                </h3>
-
+              <div>
                 <p>
-                  Your spending has changed this month.
+                  Our first product is being designed to help you understand your money, see what is
+                  changing, and adjust your plans. It is more than a place to log expenses.
                 </p>
-
-                <button>
-                  Explore insight →
-                </button>
-
+                <Link to="/#waitlist" className="btn btn--light">Join the waitlist</Link>
               </div>
-
             </div>
 
-
-            <div className="showcase-card chat-card">
-
-              <div className="showcase-card-header">
-                <span>03</span>
-                <span>COMPANION</span>
-              </div>
-
-              <div className="fake-chat">
-
-                <div className="chat-message">
-                  What changed with my spending?
-                </div>
-
-                <div className="chat-message response">
-                  Let's take a look at what changed
-                  and what it means for your plan.
-                </div>
-
-                <div className="chat-input">
-                  Talk to Anehla...
-                  <span>↑</span>
-                </div>
-
-              </div>
-
+            <div className="plan" data-slot="plan" role="img" aria-label="A savings plan runs steadily until rent goes up. The original plan carries on as a dashed line, while the real one drops, is talked through, and settles on a new course.">
+              <Savings />
+              <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+                <path d="M25 40C45 36 75 27 100 20" className="plan-old" />
+                <path d="M0 45C8 42 16 45 25 40" className="plan-new" data-curve />
+                <path d="M25 40C33 42 39 84 50 82S66 64 75 58 92 51 100 48" className="plan-new" data-curve />
+              </svg>
+              <span style={{ left: '25%', top: '40%' }} className="plan-label-rent">Rent goes up</span>
+              <span className="plan-label-old">Original plan</span>
+              <span className="plan-label-new">New plan</span>
             </div>
-
+            <ol className="stages">
+              {STAGES.map((stage) => (
+                <li key={stage.name}>
+                  <h3>{stage.name}</h3>
+                  <p>{stage.text}</p>
+                </li>
+              ))}
+            </ol>
+            <p className="home-product-note">An example of how Anehla is meant to work. The product is still being built.</p>
           </div>
+        </section>
 
-        </div>
-
-      </section>
-
-
-      {/* =========================
-          FUTURE / ENTERPRISE
-      ========================= */}
-
-      <section className="Future-section">
-
-        <div className="section-container">
-
-          <div className="section-label">
-            <span>06</span>
-            <span>BEYOND ONE PRODUCT</span>
+        <section className="wrap home-explore" aria-labelledby="explore-title">
+          <div className="home-explore-head">
+            <h2 id="explore-title">What we’re exploring</h2>
+            <p>Two early engineering projects, separate from the finance product. Neither has been deployed.</p>
           </div>
-
-
-          <div className="future-content">
-
-            <div className="future-heading">
-
-              <h2>
-                Anehla is
-                <span> just beginning.</span>
-              </h2>
-
-            </div>
-
-
-            <div className="future-description">
-
+          <article>
+            <div data-slot="solar"><SolarGrid /></div>
+            <div>
+              <p className="status">Exploring</p>
+              <h3>Community solar grid</h3>
               <p>
-                Anehla Technologies is being built as a growing
-                technology enterprise, not around a single product.
+                How could a community generate, store and share its own electricity? We are looking at
+                solar, batteries, smart metering, billing and monitoring as one system.
               </p>
-
+            </div>
+          </article>
+          <article>
+            <div data-slot="drone"><Drone /></div>
+            <div>
+              <p className="status">Exploring</p>
+              <h3>Drone delivery</h3>
               <p>
-                Anehla is our first product. As we grow, so will
-                the ideas, technologies, and solutions built under
-                the Anehla Technologies ecosystem.
+                What would it take to move goods reliably by air? We are studying the aircraft, flight
+                control, navigation, route planning and coordination behind it.
               </p>
-
             </div>
+          </article>
+        </section>
 
+        <section id="approach" className="home-approach" aria-labelledby="approach-title">
+          <div className="wrap">
+            <h2 id="approach-title">How we work</h2>
+            <ol>
+              {STEPS.map((step) => (
+                <li key={step.name}>
+                  <Mark filled={step.filled} />
+                  <h3>{step.name}</h3>
+                  <p>{step.text}</p>
+                </li>
+              ))}
+            </ol>
           </div>
+        </section>
 
-
-          <div className="portfolio">
-
-            <div className="portfolio-card active">
-
-              <div className="portfolio-status">
-                FIRST PRODUCT
-              </div>
-
-              <div className="portfolio-logo">
-                A
-              </div>
-
-              <h3>
-                Anehla
-              </h3>
-
-              <p>
-                Personal finance intelligence
+        <section className="home-vision" aria-labelledby="vision-title">
+          <div className="wrap">
+            <div>
+              <h2 id="vision-title">Our vision</h2>
+              <p className="home-vision-text">
+                To build a global technology enterprise creating the systems, products, and ideas that
+                define tomorrow.
               </p>
-
-              <span className="portfolio-badge">
-                IN DEVELOPMENT
-              </span>
-
-            </div>
-
-
-            <div className="portfolio-card future-card">
-
-              <div className="portfolio-status">
-                FUTURE
-              </div>
-
-              <div className="future-symbol">
-                ✦
-              </div>
-
-              <h3>
-                More to come.
-              </h3>
-
-              <p>
-                New products and solutions
-                are part of the journey.
+              <p className="home-vision-name">
+                Our name comes from Alhena, a bright star in the constellation Gemini. Spell it
+                backwards and you get Anehla.
               </p>
-
             </div>
-
+            <div data-slot="gemini"><Gemini /></div>
           </div>
+        </section>
 
-        </div>
-
-      </section>
-
-
-      {/* =========================
-          WAITLIST
-      ========================= */}
-
-      <section className="Waitlist-section" id="waitlist">
-
-        <div className="waitlist-container">
-
-          <div className="waitlist-copy">
-            <p className="section-label">
-              <span>07</span>
-              <span>EARLY ACCESS</span>
-            </p>
-
-            <h2>
-              Be there when
-              <span> Anehla arrives.</span>
-            </h2>
-
-            <p>
-              Join the waitlist for early access to Anehla, product updates,
-              and a closer look at what we are building.
-            </p>
-
-            <div className="waitlist-note">
-              <span>✦</span>
-              <span>No noise. Only meaningful updates.</span>
-            </div>
-
+        <section className="wrap home-join">
+          <div id="waitlist">
+            <h2>Be first to try Anehla</h2>
+            <p>Join the waitlist for early access and occasional updates on the finance companion.</p>
+            <WaitlistForm />
           </div>
-
-          <div className="waitlist-panel">
-            {isSubmitted ? (
-              <div className="waitlist-success" role="status">
-                <div className="success-mark">✓</div>
-                <p className="form-overline">YOU'RE ON THE LIST</p>
-                <h3>We'll keep you close.</h3>
-                <p>
-                  Thanks for joining us. We will be in touch when Anehla is
-                  ready for its first conversations.
-                </p>
-              </div>
-            ) : (
-              <form className="waitlist-form" onSubmit={handleWaitlistSubmit}>
-                <div className="form-heading">
-                  <p className="form-overline">JOIN THE WAITLIST</p>
-                  <h3>Get there early.</h3>
-                </div>
-
-                <label htmlFor="waitlist-name">Your name</label>
-                <input
-                  id="waitlist-name"
-                  name="name"
-                  type="text"
-                  placeholder="Ada Lovelace"
-                  autoComplete="name"
-                  required
-                />
-
-                <label htmlFor="waitlist-email">Email address</label>
-                <input
-                  id="waitlist-email"
-                  name="email"
-                  type="email"
-                  placeholder="ada@example.com"
-                  autoComplete="email"
-                  required
-                />
-
-                <label htmlFor="waitlist-interest">I am interested in</label>
-                <select id="waitlist-interest" name="interest" defaultValue="">
-                  <option value="" disabled>Select an option</option>
-                  <option value="personal-finance">Personal finance</option>
-                  <option value="partnerships">Partnerships</option>
-                  <option value="following-anehla">Following Anehla</option>
-                </select>
-
-                <button type="submit" className="waitlist-submit" disabled={isSubmitting}>
-                  {isSubmitting ? "Joining the waitlist…" : "Join the waitlist"}
-                  <span>→</span>
-                </button>
-
-                {submissionError && (
-                  <p className="form-error" role="alert">
-                    {submissionError}
-                  </p>
-                )}
-
-                <p className="form-privacy">
-                  By joining the waitlist, you agree to our <NavLink to="/privacy">Privacy Policy</NavLink> and consent to receiving updates about Anehla.
-                </p>
-              </form>
-            )}
+          <div id="contact" className="home-contact">
+            <h2>Work with us</h2>
+            <p>For partnerships, collaborations and questions about any of our projects.</p>
+            <a href="mailto:info@anehla.com" className="text-link">info@anehla.com</a>
           </div>
-
-        </div>
-
-      </section>
-
-
-      {/* =========================
-          FINAL CTA
-      ========================= */}
-
-      <section className="Final-section">
-
-        <div className="final-stars"></div>
-
-        <div className="final-content">
-
-          <p className="final-overline">
-            ANEHLA TECHNOLOGIES
-          </p>
-
-          <h2>
-            The future doesn't
-            <span> build itself.</span>
-          </h2>
-
-          <p>
-            We're building what comes next.
-          </p>
-
-          <a href="#product" className="final-button">
-            Explore what we're building
-            <span>→</span>
-          </a>
-
-        </div>
-
-      </section>
-
-
-      {/* =========================
-          FOOTER
-      ========================= */}
+        </section>
+      </main>
+      </Stage>
       <Footer />
-    
-
-    </main>
-  );
+    </>
+  )
 }
 
-export default HomePage;
+export default HomePage

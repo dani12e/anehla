@@ -1,0 +1,6 @@
+# Serve the single-page app for its own routes, so opening, sharing or
+# refreshing them works. Unknown addresses still return a real 404.
+/about         /index.html  200
+/products      /index.html  200
+/how-it-works  /index.html  200
+/privacy       /index.html  200
