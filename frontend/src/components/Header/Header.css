@@ -1,144 +1,109 @@
-@import "../../styles/token.css";
-
-.header {
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-
-  height: var(--spacing-xxlarge);
-  padding: 0 1.5rem;
-
-  background: none;
-
-  /* Fixed header */
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-
-  z-index: 1000;
-
-  transition: transform 0.8s ease;
+.site-header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: #fff;
+    border-bottom: 1px solid #E4E6E5;
 }
 
-.header.hide {
-  transform: translateY(-100%);
+.site-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    min-height: var(--header-height);
 }
 
-/* Logo */
-.logo-link {
-  display: flex;
-  align-items: center;
-  z-index: 2;
+.brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 11px;
+    padding-block: 8px;
+    color: var(--colour-ink);
+    font: 500 1.375rem/1 var(--font-one);
+    letter-spacing: -0.01em;
+    text-decoration: none;
+    white-space: nowrap;
 }
 
-.logo {
-  height: 42px;
-  width: auto;
-  max-width: 220px;
-  object-fit: contain;
+.brand-mark {
+    width: 31px;
+    height: 34px;
 }
 
-/* Center navigation */
-.nav {
-  display: flex;
-  gap: 2.5rem;
-  align-items: center;
-
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
+.site-nav {
+    display: flex;
+    align-items: center;
+    gap: clamp(20px, 2.6vw, 36px);
 }
 
-.nav-link {
-  color: var(--colour-accent);
-  text-decoration: none;
-  font-weight: 500;
-  transition: color 0.2s ease;
-  font-size: var(--font-size-body-2);
+.site-nav a:not(.btn) {
+    padding-block: 10px;
+    border-bottom: 2px solid transparent;
+    color: var(--colour-ink);
+    font-weight: 500;
+    text-decoration: none;
 }
 
-.nav-link:hover {
-  color: var(--colour-primary);
+.site-nav a:not(.btn):hover,
+.site-nav a.active {
+    border-color: var(--colour-accent);
 }
 
-.nav-link.active {
-  color: var(--colour-primary);
-  font-weight: 600;
+.site-nav .btn {
+    min-height: 46px;
+    padding: 10px 20px;
+    font-size: 1rem;
 }
 
 .menu-toggle {
-  display: none;
-}
-
-@media (min-width: 768px) {
-  .logo {
-    height: 48px;
-  }
-}
-
-@media (max-width: 767px) {
-  .header {
-    height: 60px;
-    padding: 0 1rem;
-    background: rgba(1, 5, 5, 0.96);
-  }
-
-  .logo {
-    height: 38px;
-  }
-
-  .menu-toggle {
-    display: grid;
-    gap: 5px;
-    width: 42px;
-    height: 42px;
-    padding: 0;
-    border: 1px solid rgba(255, 255, 255, 0.22);
-    background: transparent;
-    color: #ffffff;
-    place-content: center;
-  }
-
-  .menu-toggle span {
-    display: block;
-    width: 19px;
-    height: 1px;
-    background: var(--colour-accent);
-  }
-
-  .menu-toggle:focus-visible {
-    outline: 2px solid #1ca5af;
-    outline-offset: 3px;
-  }
-
-  .nav {
     display: none;
-    position: absolute;
-    top: 100%;
-    right: 0;
-    left: 0;
-    transform: none;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0;
-    padding: 0.5rem 1rem 1rem;
-    border-top: 1px solid rgba(255, 255, 255, 0.12);
-    background: rgba(1, 5, 5, 0.98);
-  }
+    min-width: 64px;
+    min-height: 44px;
+    margin-right: -10px;
+    padding: 0 10px;
+    border: 0;
+    background: none;
+    color: var(--colour-ink);
+    font: 600 1.0625rem var(--font-two);
+    cursor: pointer;
+}
 
-  .nav.is-open {
-    display: flex;
-  }
+@media (max-width: 860px) {
+    .menu-toggle {
+        display: block;
+    }
 
-  .nav-link {
-    padding: 0.85rem 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    font-size: 1rem;
-  }
+    .site-nav {
+        position: absolute;
+        inset: 100% 0 auto;
+        display: none;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+        padding: 8px var(--page-gutter) 28px;
+        background: #fff;
+        border-bottom: 1px solid #E4E6E5;
+    }
 
-  .nav-link:last-child {
-    border-bottom: 0;
-  }
+    .site-nav.is-open {
+        display: flex;
+    }
+
+    .site-nav a:not(.btn) {
+        padding-block: 16px;
+        border-bottom: 1px solid #E4E6E5;
+        font-size: 1.1875rem;
+    }
+
+    .site-nav .btn {
+        margin-top: 22px;
+        min-height: 52px;
+    }
+}
+
+@media (max-width: 380px) {
+    .brand {
+        font-size: 1.1875rem;
+    }
 }
