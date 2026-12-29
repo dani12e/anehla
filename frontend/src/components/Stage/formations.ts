@@ -31,13 +31,13 @@ type Look = Omit<Formation, 'mesh' | 'pieces'>
 /** Centres of the drone's rotors, as x and z. */
 export const ROTORS = [-0.27, -0.24, 0.27, -0.24, -0.27, 0.24, 0.27, 0.24]
 
-const TEAL = finish('#0E5C4F', 0.25)
-const TEAL_LINE = finish('#6FAEA2', 0.5)
-const GOLD = finish('#D9A441', 1)
-const BRONZE = finish('#97702F', 1)
-const INK = finish('#2A2F2C', 0.5)
-const PALE = finish('#E9ECEA', 0.1)
-const SILVER = finish('#C9CDCB', 0.85)
+export const TEAL = finish('#0E5C4F', 0.25)
+export const TEAL_LINE = finish('#6FAEA2', 0.5)
+export const GOLD = finish('#D9A441', 1)
+export const BRONZE = finish('#97702F', 1)
+export const INK = finish('#2A2F2C', 0.5)
+export const PALE = finish('#E9ECEA', 0.1)
+export const SILVER = finish('#C9CDCB', 0.85)
 const WHITE = finish('#FFFFFF', 0.1)
 
 const done = (shape: Shape, look: Look): Formation => ({
@@ -100,7 +100,7 @@ export function plan(aspect: number, heightAt: (x: number) => number): Formation
 }
 
 /** A small home with a gabled roof, standing on the floor. */
-function house(s: Shape, x: number, floor: number, z: number) {
+export function house(s: Shape, x: number, floor: number, z: number) {
   const [w, h, d] = [0.1, 0.078, 0.11]
   s.box([x, floor - h / 2, z], w, h, d, 0.0025, PALE)
   s.box([x - w / 2, floor - 0.025, z], 0.006, 0.05, 0.028, 0.002, TEAL)

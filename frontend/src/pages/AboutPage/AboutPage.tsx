@@ -1,15 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Footer from '../../components/Footer/Footer'
 import Header from '../../components/Header/Header'
 import Orrery from '../../components/Orrery/Orrery'
+import Workshop from '../../components/Workshop/Workshop'
 import './AboutPage.css'
-
-const TURNS = [
-  { problem: 'Life changes. The savings plan doesn’t.', answer: 'A companion that notices the change and helps you adjust.', name: 'Anehla, the finance companion', status: 'In development' },
-  { problem: 'Every home sorts out its own power.', answer: 'A community that makes, stores and shares it.', name: 'Community solar grid', status: 'Exploring' },
-  { problem: 'The road decides when goods arrive.', answer: 'An aircraft that takes a more direct route.', name: 'Drone delivery', status: 'Exploring' },
-]
 
 const SKILLS = ['Software', 'Artificial intelligence', 'Electronics', 'Engineering', 'Infrastructure']
 const PROJECTS = [
@@ -36,12 +31,9 @@ function AboutPage() {
           <Orrery />
         </section>
 
-        <section className="wrap about-turns" aria-labelledby="turns-title">
-          <div className="about-head">
-            <h2 id="turns-title">Three problems we want to turn around</h2>
-            <p>Tap any line to turn it.</p>
-          </div>
-          {TURNS.map((turn) => <Turn key={turn.name} {...turn} />)}
+        <section className="about-problems" aria-labelledby="problems-title">
+          <div className="wrap"><h2 id="problems-title">What we are working on, and why</h2></div>
+          <Workshop />
         </section>
 
         <Skills />
@@ -83,37 +75,6 @@ function AboutPage() {
       </main>
       <Footer />
     </>
-  )
-}
-
-/** A problem on one side, what we are working towards on the other. Turns once when it is scrolled to. */
-function Turn({ problem, answer, name, status }: (typeof TURNS)[number]) {
-  const ref = useRef<HTMLButtonElement>(null)
-  const [isTurned, setIsTurned] = useState(false)
-
-  useEffect(() => {
-    if (!ref.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    let timer = 0
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return
-      observer.disconnect()
-      timer = window.setTimeout(() => setIsTurned(true), 900)
-    }, { rootMargin: '0px 0px -38% 0px', threshold: 0.6 })
-    observer.observe(ref.current)
-    return () => {
-      window.clearTimeout(timer)
-      observer.disconnect()
-    }
-  }, [])
-
-  return (
-    <button ref={ref} type="button" className={`turn ${isTurned ? 'is-turned' : ''}`} onClick={() => setIsTurned((turned) => !turned)}>
-      <span className="turn-sides">
-        <span className="turn-problem">{problem}</span>
-        <span className="turn-answer">{answer}</span>
-      </span>
-      <span className="turn-name">{name}<span>{status}</span></span>
-    </button>
   )
 }
 

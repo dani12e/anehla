@@ -1,6 +1,8 @@
 import { ORBITS, orrery } from './formations'
 import { createRenderer, WHOLE } from './renderer'
 import type { Act } from './renderer'
+import { aroundX, aroundY, multiply } from './turns'
+import type { Matrix } from './turns'
 
 /** Runs the orrery: turns its gears and arms, and keeps the labels beside the projects. */
 
@@ -8,12 +10,6 @@ const [STAND, DIAL, STAR, PINION, ARMS] = [0, 1, 2, 3, 4]
 /** Full turns per minute for each arm, and where each one starts. */
 const SPEEDS = [2.1, 1.35, 0.85]
 const STARTS = [3.35, 0.1, 2.05]
-
-type Matrix = number[]
-const multiply = (a: Matrix, b: Matrix): Matrix =>
-  [0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => a[r * 3] * b[c] + a[r * 3 + 1] * b[3 + c] + a[r * 3 + 2] * b[6 + c]))
-const aroundY = (a: number): Matrix => [Math.cos(a), 0, Math.sin(a), 0, 1, 0, -Math.sin(a), 0, Math.cos(a)]
-const aroundX = (a: number): Matrix => [1, 0, 0, 0, Math.cos(a), Math.sin(a), 0, -Math.sin(a), Math.cos(a)]
 
 export function startMachine(canvas: HTMLCanvasElement, area: HTMLElement, labels: HTMLElement[], isStill: boolean, onTooSlow: () => void) {
   const renderer = createRenderer(canvas)
