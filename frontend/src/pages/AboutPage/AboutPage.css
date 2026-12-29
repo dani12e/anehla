@@ -22,24 +22,44 @@
     text-wrap: pretty;
 }
 
-/* The name */
-.about-name {
-    padding-block: clamp(12px, 2vw, 28px) clamp(56px, 6vw, 88px);
+/* Opening */
+.about-hero {
+    position: relative;
     overflow: hidden;
     background: var(--colour-ink);
     color: #fff;
 }
 
-.about-name-text,
+.about-hero-text {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: min(calc(100svh - var(--header-height)), 860px);
+    padding-block: 56px;
+    pointer-events: none;
+}
+
+.about-hero-text > * {
+    max-width: min(26rem, 31vw);
+}
+
+.about-hero-text p {
+    margin-top: 26px;
+    font-size: clamp(1.0625rem, 1.35vw, 1.1875rem);
+}
+
+.about-hero .orrery {
+    position: absolute;
+    inset: 0 0 0 28%;
+}
+
 .about-head {
     display: grid;
     grid-template-columns: 1.55fr 1fr;
     align-items: end;
     gap: 20px clamp(40px, 7vw, 112px);
-}
-
-.about-name-text {
-    margin-top: clamp(32px, 4vw, 56px);
 }
 
 /* Problems, turned around */
@@ -256,7 +276,22 @@
 }
 
 @media (max-width: 860px) {
-    .about-name-text,
+    .about-hero-text {
+        min-height: 0;
+        padding-block: 40px 0;
+    }
+
+    .about-hero-text > * {
+        max-width: 34rem;
+    }
+
+    .about-hero .orrery {
+        position: relative;
+        inset: auto;
+        height: min(84vw, 620px);
+        margin-block: 0 24px;
+    }
+
     .about-head,
     .about-answers {
         grid-template-columns: 1fr;

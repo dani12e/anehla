@@ -1,6 +1,5 @@
 import { PARTS } from '../Mark/parts'
 import { STARS, STAR_LINES } from '../../pages/HomePage/stars'
-import { LETTERS } from './letters'
 import { finish, LOWER, outlineOf, Shape, unit, UPPER } from './shape'
 import type { Finish, Vec } from './shape'
 
@@ -100,29 +99,46 @@ export function plan(aspect: number, heightAt: (x: number) => number): Formation
   return done(shape, { yaw: 0, pitch: 0.3, sway: 0.12, floor, blur: 0.022 })
 }
 
+/** A small home with a gabled roof, standing on the floor. */
+function house(s: Shape, x: number, floor: number, z: number) {
+  const [w, h, d] = [0.1, 0.078, 0.11]
+  s.box([x, floor - h / 2, z], w, h, d, 0.0025, PALE)
+  s.box([x - w / 2, floor - 0.025, z], 0.006, 0.05, 0.028, 0.002, TEAL)
+  s.box([x + 0.018, floor - 0.044, z + d / 2], 0.03, 0.026, 0.005, 0.002, TEAL)
+  const [top, eave, over] = [floor - h - 0.05, floor - h + 0.006, d / 2 + 0.013]
+  for (const side of [-1, 1]) {
+    s.extrudeRoof(x, w / 2 + 0.012, eave, top, z, side * over, BRONZE)
+    const wall = (dy: number, dz: number) => ({ p: [x + side * (w / 2 - 0.0005), floor - h + dy, z + dz] as Vec, n: [side, 0, 0] as Vec, finish: PALE })
+    s.triangle(wall(0.003, -d / 2), wall(0.003, d / 2), wall(-0.047, 0))
+  }
+}
+
+/** A solar panel on its stand. */
+function panel(s: Shape, x: number, floor: number, z: number) {
+  const [rise, run] = [Math.sin(0.6) * 0.085, Math.cos(0.6) * 0.085]
+  const y = floor - 0.085
+  const at = (u: number, v: number, lift = 0): Vec => [x + u * 0.061, y + v * rise - lift * 0.825, z + v * run + lift * 0.565]
+  s.sheet(at(-1, -1), at(1, -1), at(-1, 1), TEAL)
+  s.sheet(at(-1, -1, -0.004), at(1, -1, -0.004), at(-1, 1, -0.004), SILVER)
+  for (const u of [-0.5, 0, 0.5]) s.tube(at(u, -1, 0.0003), at(u, 1, 0.0003), 0.0007, 0.0007, TEAL_LINE)
+  for (const v of [-0.67, -0.33, 0, 0.33, 0.67]) s.tube(at(-1, v, 0.0003), at(1, v, 0.0003), 0.0007, 0.0007, TEAL_LINE)
+  const corners: [number, number][] = [[-1, -1], [1, -1], [1, 1], [-1, 1]]
+  corners.forEach(([u, v], k) => {
+    const [p, q] = corners[(k + 1) % 4]
+    s.tube(at(u, v), at(p, q), 0.0032, 0.0032, SILVER)
+    s.ellipsoid(at(u, v), [0.0032, 0.0032, 0.0032], SILVER, 10)
+  })
+  s.column([x, floor, z], 0.005, 0.082, INK)
+  s.column([x, floor, z], 0.018, 0.005, INK)
+}
+
 export function solarGrid(): Formation {
   const floor = 0.2
   const s = new Shape()
-  const [rise, run] = [Math.sin(0.6) * 0.085, Math.cos(0.6) * 0.085]
   for (let i = 0; i < 3; i++)
     for (let j = 0; j < 2; j++) {
       s.piece()
-      const x = -0.4 + i * 0.137
-      const z = -0.17 + j * 0.24
-      const y = floor - 0.085
-      const at = (u: number, v: number, lift = 0): Vec => [x + u * 0.061, y + v * rise - lift * 0.825, z + v * run + lift * 0.565]
-      s.sheet(at(-1, -1), at(1, -1), at(-1, 1), TEAL)
-      s.sheet(at(-1, -1, -0.004), at(1, -1, -0.004), at(-1, 1, -0.004), SILVER)
-      for (const u of [-0.5, 0, 0.5]) s.tube(at(u, -1, 0.0003), at(u, 1, 0.0003), 0.0007, 0.0007, TEAL_LINE)
-      for (const v of [-0.67, -0.33, 0, 0.33, 0.67]) s.tube(at(-1, v, 0.0003), at(1, v, 0.0003), 0.0007, 0.0007, TEAL_LINE)
-      const corners: [number, number][] = [[-1, -1], [1, -1], [1, 1], [-1, 1]]
-      corners.forEach(([u, v], k) => {
-        const [p, q] = corners[(k + 1) % 4]
-        s.tube(at(u, v), at(p, q), 0.0032, 0.0032, SILVER)
-        s.ellipsoid(at(u, v), [0.0032, 0.0032, 0.0032], SILVER, 10)
-      })
-      s.column([x, floor, z], 0.005, 0.082, INK)
-      s.column([x, floor, z], 0.018, 0.005, INK)
+      panel(s, -0.4 + i * 0.137, floor, -0.17 + j * 0.24)
     }
   // Shared battery, charged part of the way.
   const [bx, r] = [0.07, 0.058]
@@ -133,17 +149,8 @@ export function solarGrid(): Formation {
   s.column([bx, floor - 0.168, 0], 0.022, 0.018, INK)
   // Three homes with gabled roofs.
   for (const [x, z] of [[0.3, -0.24], [0.43, 0], [0.3, 0.24]]) {
-    const [w, h, d] = [0.1, 0.078, 0.11]
     s.piece()
-    s.box([x, floor - h / 2, z], w, h, d, 0.0025, PALE)
-    s.box([x - w / 2, floor - 0.025, z], 0.006, 0.05, 0.028, 0.002, TEAL)
-    s.box([x + 0.018, floor - 0.044, z + d / 2], 0.03, 0.026, 0.005, 0.002, TEAL)
-    const [top, eave, over] = [floor - h - 0.05, floor - h + 0.006, d / 2 + 0.013]
-    for (const side of [-1, 1]) {
-      s.extrudeRoof(x, w / 2 + 0.012, eave, top, z, side * over, BRONZE)
-      const wall = (dy: number, dz: number) => ({ p: [x + side * (w / 2 - 0.0005), floor - h + dy, z + dz] as Vec, n: [side, 0, 0] as Vec, finish: PALE })
-      s.triangle(wall(0.003, -d / 2), wall(0.003, d / 2), wall(-0.047, 0))
-    }
+    house(s, x, floor, z)
   }
   const y = floor - 0.004
   const t = 0.0034
@@ -163,7 +170,7 @@ export function solarGrid(): Formation {
   return done(s, { yaw: 0.5, pitch: 0.55, sway: 0.5, floor })
 }
 
-export function drone(): Formation {
+export function drone(frame = INK): Formation {
   const s = new Shape()
   s.ellipsoid([0, -0.028, 0], [0.108, 0.038, 0.15], TEAL, 56)
   s.ellipsoid([0, -0.05, -0.012], [0.058, 0.024, 0.088], INK, 44)
@@ -172,12 +179,12 @@ export function drone(): Formation {
   s.piece()
   s.box([0, 0.07, 0], 0.13, 0.095, 0.13, 0.009, GOLD)
   s.box([0, 0.07, 0], 0.02, 0.0965, 0.1315, 0.009, BRONZE)
-  s.column([0, 0.028, 0], 0.034, 0.03, INK)
+  s.column([0, 0.028, 0], 0.034, 0.03, frame)
   for (let i = 0; i < 4; i++) {
     const [cx, cz] = [ROTORS[i * 2], ROTORS[i * 2 + 1]]
     const [sx, sz] = [Math.sign(cx), Math.sign(cz)]
     s.piece()
-    s.tube([sx * 0.05, -0.028, sz * 0.06], [cx, -0.046, cz], 0.016, 0.0085, INK)
+    s.tube([sx * 0.05, -0.028, sz * 0.06], [cx, -0.046, cz], 0.016, 0.0085, frame)
     s.column([cx, -0.026, cz], 0.021, 0.052, SILVER)
     s.ellipsoid([cx, -0.086, cz], [0.012, 0.01, 0.012], GOLD, 20)
     s.piece()
@@ -195,11 +202,11 @@ export function drone(): Formation {
       })
     }
     s.piece()
-    s.tube([sx * 0.05, 0, sz * 0.09], [sx * 0.115, 0.13, sz * 0.1], 0.006, 0.0045, INK)
+    s.tube([sx * 0.05, 0, sz * 0.09], [sx * 0.115, 0.13, sz * 0.1], 0.006, 0.0045, frame)
   }
   for (const sx of [-1, 1]) {
     s.piece()
-    s.tube([sx * 0.115, 0.13, -0.135], [sx * 0.115, 0.13, 0.135], 0.0058, 0.0058, INK)
+    s.tube([sx * 0.115, 0.13, -0.135], [sx * 0.115, 0.13, 0.135], 0.0058, 0.0058, frame)
     for (const z of [-0.135, 0.135]) s.ellipsoid([sx * 0.115, 0.13, z], [0.0058, 0.0058, 0.0058], INK, 12)
   }
   return done(s, { yaw: 0.62, pitch: 0.42, sway: 0.7, hover: 0.016, floor: 0.27 })
@@ -359,18 +366,83 @@ export function gemini(): Formation {
   return done(s, { yaw: 0, pitch: 0, sway: 1.1, glow: new Float32Array(glow) })
 }
 
-/** One gold capital, centred, with the em as its unit. */
-export function capital(letter: string): Formation {
-  const s = new Shape()
-  const { width, outlines } = LETTERS[letter]
-  const [outer, ...holes] = outlines.map((line) => line.map(([x, y]): [number, number] => [(x - width / 2) / 1000, (y + 328) / 1000]))
-  s.extrude(outer, 0.15, 0.007, GOLD, 0, holes)
-  return done(s, { yaw: 0, pitch: 0, sway: 0 })
-}
+/** Where each project travels in the orrery: distance from the star, height, and its size. */
+export const ORBITS = [
+  { radius: 0.215, height: -0.03, size: 0.95, teeth: 26 },
+  { radius: 0.335, height: 0.005, size: 0.85, teeth: 34 },
+  { radius: 0.455, height: 0.04, size: 0.33, teeth: 42 },
+]
+const POST = 0.055
 
-/** A quiet night sky. */
-export function sky(): Formation {
+/**
+ * The orrery on the About page: a clockwork model with a star at its centre.
+ * Order: stand, dial, star, small gears, then an arm and its project for each orbit.
+ */
+export function orrery(): Formation[] {
+  const make = (build: (s: Shape) => void): Formation => {
+    const s = new Shape()
+    build(s)
+    return { mesh: s.vertices, pieces: s.pieces(), yaw: 0, pitch: 0, sway: 0 }
+  }
   const shine = (n: number) => Math.abs(Math.sin(n * 12.9898) * 43758.5453) % 1
-  const glow = Float32Array.from({ length: 420 * 4 }, (_, i) => [shine(i) - 0.5, shine(i) * 0.7 - 0.35, 0, 0][i % 4])
-  return { mesh: new Float32Array(0), pieces: new Float32Array(0), glow, yaw: 0, pitch: 0, sway: 0 }
+
+  const stand = make((s) => {
+    s.disc([0, 0.25, 0], 0.15, 0.022, BRONZE, 0.007, 72)
+    s.disc([0, 0.229, 0], 0.115, 0.02, GOLD, 0.006, 72)
+    s.disc([0, 0.212, 0], 0.07, 0.016, BRONZE, 0.005, 60)
+    s.tube([0, 0.22, 0], [0, -0.2, 0], 0.011, 0.007, SILVER)
+    s.disc([0, 0.14, 0], 0.026, 0.05, TEAL, 0.008, 44)
+    s.disc([0, 0.105, 0], 0.019, 0.012, GOLD, 0.004, 44)
+    s.disc([0, -0.075, 0], 0.017, 0.014, GOLD, 0.004, 44)
+    // Four brackets carry the dial.
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + Math.PI / 4
+      const at = (r: number, y: number): Vec => [Math.cos(a) * r, y, Math.sin(a) * r]
+      s.tube(at(0.02, 0.15), at(0.54, 0.115), 0.006, 0.004, SILVER)
+    }
+  })
+  const dial = make((s) => {
+    s.ring([0, 0.112, 0], 0.54, 0.0055, GOLD)
+    s.ring([0, 0.112, 0], 0.505, 0.0028, GOLD)
+    for (let i = 0; i < 72; i++) {
+      const a = (i / 72) * Math.PI * 2
+      const [r, thick] = i % 6 ? [0.514, 0.0013] : [0.505, 0.003]
+      s.tube([Math.cos(a) * r, 0.112, Math.sin(a) * r], [Math.cos(a) * 0.54, 0.112, Math.sin(a) * 0.54], thick, thick, GOLD)
+    }
+  })
+  const star = make((s) => {
+    s.ellipsoid([0, 0, 0], [0.055, 0.055, 0.055], GOLD, 72)
+    s.put([0, 0, 0], [1, 0, 0.4], 0.5, 1, () => s.ring([0, 0, 0], 0.078, 0.0022, SILVER))
+    s.put([0, 0, 0], [1, 0, -0.9], 1.2, 1, () => s.ring([0, 0, 0], 0.085, 0.0022, SILVER))
+  })
+  const pinion = make((s) => {
+    s.gear(0.034, 0.008, 12, 0.02, BRONZE)
+    s.tube([0, 0.115, 0], [0, -0.02, 0], 0.005, 0.005, SILVER)
+    s.disc([0, -0.018, 0], 0.009, 0.008, GOLD, 0.003, 26)
+  })
+  const arms = ORBITS.map(({ radius, height, teeth }, i) => make((s) => {
+    s.put([0, height, 0], [0, 1, 0], 0, 1, () => s.gear(0.05 + i * 0.016, 0.012, teeth, 0.014, [GOLD, SILVER, GOLD][i]))
+    s.tube([0.02, height, 0], [radius, height, 0], 0.0058, 0.0042, SILVER)
+    s.tube([-0.02, height, 0], [-0.085 - i * 0.02, height, 0], 0.0058, 0.0048, SILVER)
+    s.ellipsoid([-0.095 - i * 0.02, height, 0], [0.017, 0.013, 0.013], BRONZE, 28) // the counterweight
+    s.tube([radius, height + 0.008, 0], [radius, height - POST, 0], 0.0048, 0.0036, SILVER)
+    s.ellipsoid([radius, height + 0.008, 0], [0.0085, 0.0085, 0.0085], GOLD, 22)
+    if (i < 2) s.disc([radius, height - POST, 0], 0.094 + i * 0.006, 0.007, TEAL, 0.0025, 56)
+  }))
+  const savings = make((s) => {
+    const stacks: [number, number, number, Finish][] = [[-0.052, 0.022, 4, SILVER], [0.036, 0.046, 7, GOLD], [0.018, -0.042, 11, GOLD]]
+    for (const [x, z, coins, look] of stacks)
+      for (let k = 0; k < coins; k++) {
+        const y = -0.0075 - (k + 0.5) * 0.0125
+        const [dx, dz] = [(shine(k + x) - 0.5) * 0.005, (shine(k + z) - 0.5) * 0.005]
+        s.disc([x + dx, y, z + dz], 0.04, 0.0121, look, 0.0025, 40)
+        if (k === coins - 1) s.ring([x + dx, y - 0.006, z + dz], 0.031, 0.0014, look)
+      }
+  })
+  const grid = make((s) => {
+    house(s, 0.045, -0.007, 0.03)
+    panel(s, -0.045, -0.007, 0.0)
+  })
+  const aircraft = drone(SILVER)
+  return [stand, dial, star, pinion, arms[0], savings, arms[1], grid, arms[2], { ...aircraft, floor: undefined }]
 }

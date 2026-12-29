@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Footer from '../../components/Footer/Footer'
 import Header from '../../components/Header/Header'
-import StarName from '../../components/StarName/StarName'
+import Orrery from '../../components/Orrery/Orrery'
 import './AboutPage.css'
 
 const TURNS = [
@@ -24,16 +24,16 @@ function AboutPage() {
       <a href="#main" className="skip-link">Skip to content</a>
       <Header />
       <main id="main" className="about">
-        <section className="about-name">
-          <StarName />
-          <div className="wrap about-name-text">
-            <h1>We took a star’s name and turned it around.</h1>
+        <section className="about-hero">
+          <div className="wrap about-hero-text">
+            <h1>We follow the problem, not the industry.</h1>
             <p>
-              Alhena is a bright star in the constellation Gemini. Read it backwards and you get
-              Anehla. Turning things around is also the work: we take something complicated and
-              look for the opportunity on its other side.
+              Anehla is named after Alhena, a bright star in the constellation Gemini. Here it sits at
+              the centre, with the three problems we are working on travelling around it: personal
+              finance, community power and delivery by air.
             </p>
           </div>
+          <Orrery />
         </section>
 
         <section className="wrap about-turns" aria-labelledby="turns-title">

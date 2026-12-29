@@ -267,32 +267,12 @@ export class Shape {
     this.sheet(a, d, lift(a), look)
   }
 
-  /** Cuts a flat outline out of solid material, with rounded edges and any holes. */
-  extrude(outline: [number, number][], depth: number, r: number, look: Finish, kind = 0, holes: [number, number][][] = []) {
-    const turnOf = (line: [number, number][]) =>
-      Math.sign(line.reduce((sum, [x, y], i) => { const [p, q] = line[(i + 1) % line.length]; return sum + x * q - p * y }, 0))
-    const turn = turnOf(outline)
-    let face = this.edge(outline, turn, depth, r, look, kind)
-    for (const hole of holes) {
-      const inner = this.edge(turnOf(hole) === turn ? [...hole].reverse() : hole, turn, depth, r, look, kind)
-      // Join the hole to the outline with a seam, so that one line goes round both.
-      let [from, to, shortest] = [0, 0, Infinity]
-      face.forEach((p, i) => inner.forEach((q, k) => {
-        const length = Math.hypot(p[0] - q[0], p[1] - q[1])
-        if (length < shortest) [from, to, shortest] = [i, k, length]
-      }))
-      face = [...face.slice(0, from + 1), ...inner.slice(to), ...inner.slice(0, to + 1), ...face.slice(from)]
-    }
-    for (const [a, b, c] of cutIntoTriangles(face, turn))
-      for (const side of [1, -1]) {
-        const corner = (i: number): Point => ({ p: [face[i][0], face[i][1], (side * depth) / 2], n: [0, 0, side], finish: look, kind })
-        this.triangle(corner(a), corner(b), corner(c))
-      }
-  }
-
-  /** The rounded wall along one outline. Returns the outline of the flat face it leaves. */
-  private edge(outline: [number, number][], turn: number, depth: number, r: number, look: Finish, kind: number) {
+  /** Cuts a flat outline out of solid material, with rounded edges. */
+  extrude(outline: [number, number][], depth: number, r: number, look: Finish, kind = 0) {
     const n = outline.length
+    let area = 0
+    outline.forEach(([x, y], i) => { const [p, q] = outline[(i + 1) % n]; area += x * q - p * y })
+    const turn = area > 0 ? 1 : -1
     const edges = outline.map(([x, y], i): Vec => {
       const [p, q] = outline[(i + 1) % n]
       return unit([(q - y) * turn, -(p - x) * turn, 0])
@@ -318,7 +298,12 @@ export class Shape {
         return { p: [x, y, z], n: [e[0] * Math.sin(a), e[1] * Math.sin(a), Math.cos(a)], finish: look, kind }
       })
     }
-    return outline.map((_, i) => inset(i, r))
+    const face = outline.map((_, i) => inset(i, r))
+    for (const [a, b, c] of cutIntoTriangles(face, turn))
+      for (const side of [1, -1]) {
+        const corner = (i: number): Point => ({ p: [face[i][0], face[i][1], (side * depth) / 2], n: [0, 0, side], finish: look, kind })
+        this.triangle(corner(a), corner(b), corner(c))
+      }
   }
 }
 
@@ -333,8 +318,7 @@ function cutIntoTriangles(points: [number, number][], turn: number) {
     for (let i = 0; i < left.length; i++) {
       const [a, b, c] = [left[(i + left.length - 1) % left.length], left[i], left[(i + 1) % left.length]]
       if (area(a, b, c) <= 0) continue
-      const isCorner = (p: number) => [a, b, c].some((q) => points[q][0] === points[p][0] && points[q][1] === points[p][1])
-      if (left.some((p) => !isCorner(p) && area(a, b, p) >= 0 && area(b, c, p) >= 0 && area(c, a, p) >= 0)) continue
+      if (left.some((p) => p !== a && p !== b && p !== c && area(a, b, p) >= 0 && area(b, c, p) >= 0 && area(c, a, p) >= 0)) continue
       out.push([a, b, c])
       left.splice(i, 1)
       break
