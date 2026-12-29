@@ -202,6 +202,8 @@ void main() {
 export interface Pose {
   x: number
   y: number
+  /** Towards the viewer, in pixels. */
+  z?: number
   scale: number
   /** Rotation, row by row. */
   m: number[]
@@ -294,7 +296,7 @@ export function createRenderer(canvas: HTMLCanvasElement) {
   }
   const setPose = (at: Uniforms, pose: Pose) => {
     gl.uniformMatrix3fv(at('turn'), true, pose.m)
-    gl.uniform4f(at('origin'), pose.x, pose.y, 0, pose.scale)
+    gl.uniform4f(at('origin'), pose.x, pose.y, pose.z ?? 0, pose.scale)
     gl.uniform3f(at('middle'), pose.x, pose.y, pose.scale)
   }
 

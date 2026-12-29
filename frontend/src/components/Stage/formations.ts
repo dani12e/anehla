@@ -1,5 +1,6 @@
 import { PARTS } from '../Mark/parts'
 import { STARS, STAR_LINES } from '../../pages/HomePage/stars'
+import { LETTERS } from './letters'
 import { finish, LOWER, outlineOf, Shape, unit, UPPER } from './shape'
 import type { Finish, Vec } from './shape'
 
@@ -356,4 +357,20 @@ export function gemini(): Formation {
   }
   for (let i = 0; i < 1400; i++) glow.push(shine(i + 0.3) * 1.5 - 0.75, shine(i + 0.5) * 1.2 - 0.6, -0.1 - shine(i + 0.7) * 0.5, 0)
   return done(s, { yaw: 0, pitch: 0, sway: 1.1, glow: new Float32Array(glow) })
+}
+
+/** One gold capital, centred, with the em as its unit. */
+export function capital(letter: string): Formation {
+  const s = new Shape()
+  const { width, outlines } = LETTERS[letter]
+  const [outer, ...holes] = outlines.map((line) => line.map(([x, y]): [number, number] => [(x - width / 2) / 1000, (y + 328) / 1000]))
+  s.extrude(outer, 0.15, 0.007, GOLD, 0, holes)
+  return done(s, { yaw: 0, pitch: 0, sway: 0 })
+}
+
+/** A quiet night sky. */
+export function sky(): Formation {
+  const shine = (n: number) => Math.abs(Math.sin(n * 12.9898) * 43758.5453) % 1
+  const glow = Float32Array.from({ length: 420 * 4 }, (_, i) => [shine(i) - 0.5, shine(i) * 0.7 - 0.35, 0, 0][i % 4])
+  return { mesh: new Float32Array(0), pieces: new Float32Array(0), glow, yaw: 0, pitch: 0, sway: 0 }
 }
