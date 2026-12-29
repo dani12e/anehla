@@ -65,12 +65,18 @@
     visibility: visible;
 }
 
-/* Without the machines, the descriptions use the whole width. */
-.is-off .problem {
-    grid-template-columns: minmax(0, 44rem);
+/* A picture of each machine, until the machine itself is running. */
+.model img {
+    position: absolute;
+    inset: -5%;
+    width: 110%;
+    max-width: none;
+    height: 110%;
+    object-fit: contain;
+    pointer-events: none;
 }
 
-.is-off .model {
+.is-live .is-ready img {
     display: none;
 }
 

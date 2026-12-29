@@ -1,17 +1,9 @@
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Footer from '../../components/Footer/Footer'
 import Header from '../../components/Header/Header'
 import Orrery from '../../components/Orrery/Orrery'
 import Workshop from '../../components/Workshop/Workshop'
 import './AboutPage.css'
-
-const SKILLS = ['Software', 'Artificial intelligence', 'Electronics', 'Engineering', 'Infrastructure']
-const PROJECTS = [
-  { name: 'Finance companion', uses: [0, 1] },
-  { name: 'Community solar grid', uses: [0, 2, 3, 4] },
-  { name: 'Drone delivery', uses: [0, 1, 2, 3] },
-]
 
 function AboutPage() {
   return (
@@ -35,8 +27,6 @@ function AboutPage() {
           <div className="wrap"><h2 id="problems-title">What we are working on, and why</h2></div>
           <Workshop />
         </section>
-
-        <Skills />
 
         <section className="about-purpose">
           <div className="wrap">
@@ -75,51 +65,6 @@ function AboutPage() {
       </main>
       <Footer />
     </>
-  )
-}
-
-/** Which skills each project draws on, drawn like a constellation. */
-function Skills() {
-  const [active, setActive] = useState<number | null>(null)
-  const from = (i: number) => (i + 0.5) * (100 / SKILLS.length)
-  const to = (i: number) => (i + 0.5) * (100 / PROJECTS.length)
-
-  return (
-    <section className="wrap about-skills" aria-labelledby="skills-title">
-      <div className="about-head">
-        <h2 id="skills-title">Different problems, shared skills</h2>
-        <p>Nothing here belongs to one industry. Choose a project to see what it draws on.</p>
-      </div>
-      <div className="skills">
-        <ul>
-          {SKILLS.map((skill, i) => (
-            <li key={skill} className={active === null || PROJECTS[active].uses.includes(i) ? '' : 'is-faint'}>{skill}</li>
-          ))}
-        </ul>
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          {PROJECTS.flatMap((project, p) => project.uses.map((skill) => (
-            <path
-              key={`${p}-${skill}`}
-              className={active === null ? '' : active === p ? 'is-lit' : 'is-faint'}
-              d={`M0 ${from(skill)}C45 ${from(skill)} 55 ${to(p)} 100 ${to(p)}`}
-            />
-          )))}
-        </svg>
-        <div className="skills-projects">
-          {PROJECTS.map((project, p) => (
-            <button
-              key={project.name}
-              type="button"
-              aria-pressed={active === p}
-              aria-label={`${project.name}: ${project.uses.map((i) => SKILLS[i]).join(', ')}`}
-              onClick={() => setActive(active === p ? null : p)}
-            >
-              {project.name}
-            </button>
-          ))}
-        </div>
-      </div>
-    </section>
   )
 }
 

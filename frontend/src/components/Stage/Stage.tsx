@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import './Stage.css'
 
 /**
- * Wraps the page and draws the 3D forms behind its text. The flat drawings
+ * Wraps the page and draws the 3D forms behind its text. The pictures
  * stay in place whenever those cannot or should not run: no WebGL2,
  * reduced motion, data saving, a very slow device, or before the code has loaded.
  */

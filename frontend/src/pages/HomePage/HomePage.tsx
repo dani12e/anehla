@@ -6,7 +6,7 @@ import Stage from '../../components/Stage/Stage'
 import Mark from '../../components/Mark/Mark'
 import type { PartName } from '../../components/Mark/Mark'
 import WaitlistForm from '../../components/WaitlistForm/WaitlistForm'
-import { Drone, Gemini, SolarGrid } from './drawings'
+import { Drone, Gemini, Savings, SolarGrid } from './drawings'
 import './HomePage.css'
 
 const STAGES = [
@@ -78,14 +78,12 @@ function HomePage() {
             </div>
 
             <div className="plan" data-slot="plan" role="img" aria-label="A savings plan runs steadily until rent goes up. The original plan carries on as a dashed line, while the real one drops, is talked through, and settles on a new course.">
+              <Savings />
               <svg viewBox="0 0 100 100" preserveAspectRatio="none">
                 <path d="M25 40C45 36 75 27 100 20" className="plan-old" />
-                <path d="M0 45C8 42 16 45 25 40" className="plan-before flat" data-curve />
-                <path d="M25 40C33 42 39 84 50 82S66 64 75 58 92 51 100 48" className="plan-new flat" data-curve />
+                <path d="M0 45C8 42 16 45 25 40" className="plan-new" data-curve />
+                <path d="M25 40C33 42 39 84 50 82S66 64 75 58 92 51 100 48" className="plan-new" data-curve />
               </svg>
-              <i className="flat" style={{ left: '25%', top: '40%' }} />
-              <i className="flat" style={{ left: '50%', top: '82%' }} />
-              <i className="flat" style={{ left: '75%', top: '58%' }} />
               <span style={{ left: '25%', top: '40%' }} className="plan-label-rent">Rent goes up</span>
               <span className="plan-label-old">Original plan</span>
               <span className="plan-label-new">New plan</span>

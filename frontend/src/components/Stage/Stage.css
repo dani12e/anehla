@@ -18,7 +18,7 @@
     z-index: 2;
 }
 
-/* The flat drawing keeps its space and its description for screen readers. */
+/* The picture keeps its space and its description for screen readers. */
 .is-live [data-slot] .flat {
     opacity: 0;
 }
@@ -40,10 +40,6 @@
 
 @keyframes label-in {
     from { opacity: 0; }
-}
-
-.is-live .plan .plan-label-new {
-    top: 27%;
 }
 
 .is-live .stages {

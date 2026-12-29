@@ -1,41 +1,26 @@
+import drone from '../../assets/stills/drone.webp'
+import savings from '../../assets/stills/plan.webp'
+import savingsPhone from '../../assets/stills/plan-phone.webp'
+import solar from '../../assets/stills/solar.webp'
 import { STARS, STAR_LINES } from './stars'
 import type { Star } from './stars'
 
-/** Line drawings for the homepage. One style: ink lines, gold for the thing that matters, teal joints. */
+/** Pictures of the 3D forms, for whenever those cannot run. */
 
 export function SolarGrid() {
-  return (
-    <svg className="drawing flat" viewBox="0 0 560 300" role="img" aria-label="Solar panels feeding a shared battery, which supplies three homes, each with a meter">
-      <g className="ln">
-        <path d="M20 118 74 46H214L160 118Z M66.7 118 120.7 46 M113.3 118 167.3 46 M47 82H187" />
-        <path d="M90 118V168H214" />
-        <path d="M214 122H292V214H214Z M236 122V110H270V122" />
-        <path d="M292 168H372 M372 52V262 M372 52H430 M372 157H430 M372 262H430" />
-        <path d="M456 76V44L488 16 520 44V76Z M456 181V149L488 121 520 149V181Z M456 286V254L488 226 520 254V286Z" />
-        <path d="M430 42H446V62H430Z M430 147H446V167H430Z M430 252H446V272H430Z" className="bg" />
-        <path d="M446 52H456 M446 157H456 M446 262H456" />
-      </g>
-      <path d="M224 164H282V204H224Z" className="gold" />
-      <g className="teal-dot"><circle cx="372" cy="52" r="6" /><circle cx="372" cy="168" r="6" /><circle cx="372" cy="262" r="6" /><circle cx="90" cy="168" r="6" /></g>
-    </svg>
-  )
+  return <img className="still flat" src={solar} loading="lazy" alt="Solar panels feeding a shared battery, which supplies three homes" />
 }
 
 export function Drone() {
+  return <img className="still flat" src={drone} loading="lazy" alt="A four-rotor drone carrying a parcel" />
+}
+
+export function Savings() {
   return (
-    <svg className="drawing flat" viewBox="0 0 560 300" role="img" aria-label="A four-rotor drone carrying a parcel along a planned route between two points">
-      <g className="ln">
-        <path d="M34 262C120 262 116 190 190 168 M370 132C444 110 440 38 526 38" className="dash" />
-        <path d="M222 92 338 208 M338 92 222 208" />
-        <circle cx="212" cy="82" r="40" className="bg" /><circle cx="348" cy="82" r="40" className="bg" />
-        <circle cx="212" cy="218" r="40" className="bg" /><circle cx="348" cy="218" r="40" className="bg" />
-        <path d="M180 82H244 M316 82H380 M180 218H244 M316 218H380" />
-        <path d="M252 112H308L320 130V170L308 188H252L240 170V130Z" className="bg" />
-      </g>
-      <path d="M260 130H300V170H260Z" className="gold" />
-      <path d="M280 130V170" className="ln" />
-      <g className="teal-dot"><circle cx="212" cy="82" r="5" /><circle cx="348" cy="82" r="5" /><circle cx="212" cy="218" r="5" /><circle cx="348" cy="218" r="5" /><circle cx="34" cy="262" r="8" /><circle cx="526" cy="38" r="8" /></g>
-    </svg>
+    <picture>
+      <source media="(max-width: 520px)" srcSet={savingsPhone} />
+      <img className="flat" src={savings} loading="lazy" alt="" />
+    </picture>
   )
 }
 

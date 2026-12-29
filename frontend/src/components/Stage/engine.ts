@@ -113,7 +113,7 @@ export function startStage(canvas: HTMLCanvasElement, root: HTMLElement, onTooSl
   const tick = (now: number) => {
     frame = requestAnimationFrame(tick)
     if (!first) first = last = now
-    // Keep it smooth: drop to fewer pixels first, then to the flat drawings.
+    // Keep it smooth: drop to fewer pixels first, then to the pictures.
     if (now > last) slowness += (Math.min(now - last, 250) - slowness) * 0.03
     if (slowness > 100) return onTooSlow()
     if (slowness > 30 && sharpness > 1) {

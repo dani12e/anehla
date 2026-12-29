@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import still from '../../assets/stills/orrery.webp'
 import './Orrery.css'
 
 const PROJECTS = ['Personal finance', 'Community power', 'Drone delivery']
@@ -6,7 +7,7 @@ const PROJECTS = ['Personal finance', 'Community power', 'Drone delivery']
 /**
  * A clockwork model with a star at its centre and Anehla's three projects
  * travelling around it. With reduced motion it stands still. Without WebGL2,
- * on very slow devices or when saving data, a flat drawing takes its place.
+ * on very slow devices or when saving data, a picture takes its place.
  */
 function Orrery() {
   const area = useRef<HTMLDivElement>(null)
@@ -50,13 +51,7 @@ function Orrery() {
     >
       <div ref={host} className="orrery-canvas" />
       {PROJECTS.map((name) => <span key={name} className="orrery-label">{name}</span>)}
-      <svg className="orrery-flat" viewBox="-110 0 710 420">
-        <g fill="none" stroke="#C9CDCB" strokeWidth="1.5">
-          <ellipse cx="300" cy="215" rx="115" ry="55" /><ellipse cx="300" cy="215" rx="185" ry="90" /><ellipse cx="300" cy="215" rx="260" ry="128" />
-        </g>
-        <g fill="var(--colour-accent)"><circle cx="300" cy="215" r="26" /><circle cx="205" cy="184" r="9" /><circle cx="470" cy="250" r="9" /><circle cx="150" cy="320" r="9" /></g>
-        <g fill="#fff" textAnchor="middle"><text x="205" y="166">{PROJECTS[0]}</text><text x="470" y="282">{PROJECTS[1]}</text><text x="150" y="352">{PROJECTS[2]}</text></g>
-      </svg>
+      <img className="orrery-flat" src={still} alt="" />
     </div>
   )
 }
