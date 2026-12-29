@@ -58,7 +58,7 @@ function AssemblyMark() {
   return (
     <svg
       ref={ref}
-      className="assembly"
+      className="assembly flat"
       viewBox="1600 330 1310 1310"
       role="img"
       aria-label="The Anehla A drawn as three parts that fit together: Identify at the base, Build in the middle, Evolve at the top"

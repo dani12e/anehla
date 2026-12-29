@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import Header from '../../components/Header/Header'
 import Footer from '../../components/Footer/Footer'
 import AssemblyMark from '../../components/Mark/AssemblyMark'
+import Stage from '../../components/Stage/Stage'
 import Mark from '../../components/Mark/Mark'
 import type { PartName } from '../../components/Mark/Mark'
 import WaitlistForm from '../../components/WaitlistForm/WaitlistForm'
@@ -26,6 +27,7 @@ function HomePage() {
     <>
       <a href="#main" className="skip-link">Skip to content</a>
       <Header />
+      <Stage>
       <main id="main" className="home">
         <section className="wrap home-hero">
           <div>
@@ -39,7 +41,7 @@ function HomePage() {
               <Link to="/about" className="text-link">About the company</Link>
             </div>
           </div>
-          <AssemblyMark />
+          <div className="home-hero-figure" data-slot="a"><AssemblyMark /></div>
         </section>
 
         <section className="wrap home-intro" aria-label="Who we are">
@@ -75,15 +77,15 @@ function HomePage() {
               </div>
             </div>
 
-            <div className="plan" role="img" aria-label="A savings plan runs steadily until rent goes up. The original plan carries on as a dashed line, while the real one drops, is talked through, and settles on a new course.">
+            <div className="plan" data-slot="plan" role="img" aria-label="A savings plan runs steadily until rent goes up. The original plan carries on as a dashed line, while the real one drops, is talked through, and settles on a new course.">
               <svg viewBox="0 0 100 100" preserveAspectRatio="none">
                 <path d="M25 40C45 36 75 27 100 20" className="plan-old" />
-                <path d="M0 45C8 42 16 45 25 40" className="plan-before" />
-                <path d="M25 40C33 42 39 84 50 82S66 64 75 58 92 51 100 48" className="plan-new" />
+                <path d="M0 45C8 42 16 45 25 40" className="plan-before flat" data-curve />
+                <path d="M25 40C33 42 39 84 50 82S66 64 75 58 92 51 100 48" className="plan-new flat" data-curve />
               </svg>
-              <i style={{ left: '25%', top: '40%' }} />
-              <i style={{ left: '50%', top: '82%' }} />
-              <i style={{ left: '75%', top: '58%' }} />
+              <i className="flat" style={{ left: '25%', top: '40%' }} />
+              <i className="flat" style={{ left: '50%', top: '82%' }} />
+              <i className="flat" style={{ left: '75%', top: '58%' }} />
               <span style={{ left: '25%', top: '40%' }} className="plan-label-rent">Rent goes up</span>
               <span className="plan-label-old">Original plan</span>
               <span className="plan-label-new">New plan</span>
@@ -105,26 +107,28 @@ function HomePage() {
             <h2 id="explore-title">What we’re exploring</h2>
             <p>Two early engineering projects, separate from the finance product. Neither has been deployed.</p>
           </div>
-          <div className="home-explore-grid">
-            <article>
-              <SolarGrid />
+          <article>
+            <div data-slot="solar"><SolarGrid /></div>
+            <div>
               <p className="status">Exploring</p>
               <h3>Community solar grid</h3>
               <p>
                 How could a community generate, store and share its own electricity? We are looking at
                 solar, batteries, smart metering, billing and monitoring as one system.
               </p>
-            </article>
-            <article>
-              <Drone />
+            </div>
+          </article>
+          <article>
+            <div data-slot="drone"><Drone /></div>
+            <div>
               <p className="status">Exploring</p>
               <h3>Drone delivery</h3>
               <p>
                 What would it take to move goods reliably by air? We are studying the aircraft, flight
                 control, navigation, route planning and coordination behind it.
               </p>
-            </article>
-          </div>
+            </div>
+          </article>
         </section>
 
         <section className="home-approach" aria-labelledby="approach-title">
@@ -155,7 +159,7 @@ function HomePage() {
                 backwards and you get Anehla.
               </p>
             </div>
-            <Gemini />
+            <div data-slot="gemini"><Gemini /></div>
           </div>
         </section>
 
@@ -172,6 +176,7 @@ function HomePage() {
           </div>
         </section>
       </main>
+      </Stage>
       <Footer />
     </>
   )
