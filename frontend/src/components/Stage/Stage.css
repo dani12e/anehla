@@ -23,6 +23,25 @@
     opacity: 0;
 }
 
+/* The logo's labels point at the 3D parts, once those have opened. */
+.is-live .assembly.flat {
+    opacity: 1;
+}
+
+.is-live .assembly .assembly-solid,
+.is-live .assembly-guides {
+    visibility: hidden;
+}
+
+.is-live .assembly-label {
+    opacity: var(--open);
+    animation: label-in 0.6s 3.5s backwards;
+}
+
+@keyframes label-in {
+    from { opacity: 0; }
+}
+
 .is-live .plan .plan-label-new {
     top: 27%;
 }

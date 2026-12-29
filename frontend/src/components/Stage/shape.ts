@@ -6,8 +6,13 @@ export interface Point { p: Vec; n: Vec; finish: Finish; kind?: number; flow?: n
 
 /** Numbers per point: place 3, flow, normal 3, kind, colour 3, metal. */
 export const POINT_SIZE = 12
-/** Kinds 1 to 4 spin with that rotor. Glow points are grains only, always drawn. */
+/**
+ * Kinds 1 to 4 spin with that rotor. Glow points are grains only, always drawn.
+ * Upper and lower move apart when the logo opens.
+ */
 export const GLOW = 6
+export const UPPER = 7
+export const LOWER = 8
 
 export const finish = (hex: string, metal: number): Finish => ({
   colour: [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as Vec,
@@ -20,15 +25,79 @@ export const unit = (a: Vec): Vec => {
   return [a[0] / l, a[1] / l, a[2] / l]
 }
 
+/** A list of numbers that grows in place, so that building a form stays quick. */
+class Numbers {
+  private data = new Float32Array(1 << 16)
+  length = 0
+  add({ p, n, finish: f, kind = 0, flow = -9 }: Point) {
+    if (this.length + POINT_SIZE > this.data.length) {
+      const bigger = new Float32Array(this.data.length * 2)
+      bigger.set(this.data)
+      this.data = bigger
+    }
+    const { data } = this
+    let i = this.length
+    data[i++] = p[0]; data[i++] = p[1]; data[i++] = p[2]; data[i++] = flow
+    data[i++] = n[0]; data[i++] = n[1]; data[i++] = n[2]; data[i++] = kind
+    data[i++] = f.colour[0]; data[i++] = f.colour[1]; data[i++] = f.colour[2]; data[i++] = f.metal
+    this.length = i
+  }
+  get all() { return this.data.subarray(0, this.length) }
+}
+
 const pack = ({ p, n, finish: f, kind = 0, flow = -9 }: Point) => [...p, flow, ...n, kind, ...f.colour, f.metal]
 
 export class Shape {
-  vertices: number[] = []
+  private numbers = new Numbers()
+  get vertices() { return this.numbers.all }
   /** Grains that never belong to a surface: halos, dust, falling light. */
+  /** Where each separate piece starts, counted in numbers. */
+  private starts: number[] = []
   loose: { share: number; at: (random: () => number) => Point }[] = []
 
+  /** Everything built from here on moves as one piece when the form comes apart. */
+  piece() {
+    this.starts.push(this.vertices.length)
+  }
+
+  /** Builds something around zero, then turns it and puts it in its place. */
+  put(centre: Vec, axis: Vec, angle: number, size: number, build: () => void) {
+    const from = this.vertices.length
+    build()
+    const [x, y, z] = unit(axis)
+    const [c, s, t] = [Math.cos(angle), Math.sin(angle), 1 - Math.cos(angle)]
+    const turn = [t * x * x + c, t * x * y - s * z, t * x * z + s * y, t * x * y + s * z, t * y * y + c, t * y * z - s * x, t * x * z - s * y, t * y * z + s * x, t * z * z + c]
+    const v = this.vertices
+    for (let i = from; i < v.length; i += POINT_SIZE)
+      for (const [at, scale, add] of [[i, size, centre], [i + 4, 1, [0, 0, 0]]] as const) {
+        const p = [v[at], v[at + 1], v[at + 2]]
+        for (let r = 0; r < 3; r++) v[at + r] = add[r] + scale * (turn[r * 3] * p[0] + turn[r * 3 + 1] * p[1] + turn[r * 3 + 2] * p[2])
+      }
+  }
+
+  /** For every corner: the middle of its piece, and a number that tells pieces apart. */
+  pieces(): Float32Array {
+    const v = this.vertices
+    const out = new Float32Array((v.length / POINT_SIZE) * 4)
+    const starts = this.starts[0] === 0 ? this.starts : [0, ...this.starts]
+    starts.forEach((from, n) => {
+      const to = starts[n + 1] ?? v.length
+      const [low, high] = [[9, 9, 9], [-9, -9, -9]]
+      for (let i = from; i < to; i += POINT_SIZE)
+        for (let k = 0; k < 3; k++) {
+          low[k] = Math.min(low[k], v[i + k])
+          high[k] = Math.max(high[k], v[i + k])
+        }
+      const middle = [...low.map((l, k) => (l + high[k]) / 2), ((n + 1) * 0.618034) % 1]
+      for (let i = from; i < to; i += POINT_SIZE) out.set(middle, (i / POINT_SIZE) * 4)
+    })
+    return out
+  }
+
   triangle(a: Point, b: Point, c: Point) {
-    this.vertices.push(...pack(a), ...pack(b), ...pack(c))
+    this.numbers.add(a)
+    this.numbers.add(b)
+    this.numbers.add(c)
   }
 
   /** A curved patch, described by a point for each u and v between 0 and 1. */
@@ -46,6 +115,23 @@ export class Shape {
 
   /** A box with rounded edges: a rounded sphere, pulled apart. */
   box(c: Vec, w: number, h: number, d: number, r: number, look: Finish, kind?: number) {
+    // Too small for anyone to see the rounding.
+    if (Math.min(w, h, d) < 0.007) {
+      for (let k = 0; k < 3; k++)
+        for (const side of [-1, 1]) {
+          const half = [w / 2, h / 2, d / 2]
+          const n: Vec = [0, 0, 0]
+          n[k] = side
+          this.patch(1, 1, (u, v) => {
+            const p: Vec = [c[0], c[1], c[2]]
+            p[k] += side * half[k]
+            p[(k + 1) % 3] += (u * 2 - 1) * half[(k + 1) % 3]
+            p[(k + 2) % 3] += (v * 2 - 1) * half[(k + 2) % 3]
+            return { p, n, finish: look, kind }
+          })
+        }
+      return
+    }
     const inner: Vec = [w / 2 - r, h / 2 - r, d / 2 - r]
     const steps = [0, 0.06, 0.12, 0.18, 0.25]
     const side = [...steps.map((s) => s), ...steps.map((s) => s + 0.25), ...steps.map((s) => s + 0.5), ...steps.map((s) => s + 0.75)]
@@ -76,7 +162,7 @@ export class Shape {
     const along = sub(b, a)
     const u = unit(cross(along, Math.abs(unit(along)[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]))
     const v = unit(cross(along, u))
-    this.patch(28, flow ? 40 : 6, (s, t) => {
+    this.patch(Math.max(r0, r1) < 0.004 ? 8 : 26, flow ? 40 : 1, (s, t) => {
       const angle = s * Math.PI * 2
       const n = u.map((x, i) => x * Math.cos(angle) + v[i] * Math.sin(angle)) as Vec
       const r = r0 + (r1 - r0) * t
@@ -96,6 +182,51 @@ export class Shape {
       const [q, y, tilt] = profile[Math.round(t * (profile.length - 1))]
       const a = s * Math.PI * 2
       return { p: [c[0] + Math.cos(a) * q, c[1] + y, c[2] + Math.sin(a) * q], n: [Math.cos(a) * Math.cos(tilt), -Math.sin(tilt), Math.sin(a) * Math.cos(tilt)], finish: look }
+    })
+  }
+
+  /** A coin or washer: flat faces, a rounded rim. Lies flat, centred on c. */
+  disc(c: Vec, r: number, height: number, look: Finish, round = height * 0.3, detail = 30, hollow = 0) {
+    const h = height / 2
+    const profile: [number, number, number][] = [[hollow, -h, -Math.PI / 2], [r - round, -h, -Math.PI / 2], [r, -h + round, 0], [r, h - round, 0], [r - round, h, Math.PI / 2], [hollow, h, Math.PI / 2]]
+    this.patch(detail, profile.length - 1, (s, t) => {
+      const [q, y, tilt] = profile[Math.round(t * (profile.length - 1))]
+      const a = s * Math.PI * 2
+      return { p: [c[0] + Math.cos(a) * q, c[1] + y, c[2] + Math.sin(a) * q], n: [Math.cos(a) * Math.cos(tilt), Math.sin(tilt), Math.sin(a) * Math.cos(tilt)], finish: look }
+    })
+  }
+
+  /** A gear lying flat, with a round hole. */
+  gear(r: number, hole: number, teeth: number, height: number, look: Finish) {
+    const depth = (r * 2.6) / teeth
+    const outer = (u: number) => {
+      const t = (u * teeth) % 1
+      const rise = Math.min(1, Math.max(0, Math.min((t - 0.08) / 0.14, (0.72 - t) / 0.14)))
+      return r - depth + depth * rise
+    }
+    const steps = teeth * 14
+    const h = height / 2
+    const at = (u: number, q: number, y: number, n: Vec): Point => ({ p: [Math.cos(u * Math.PI * 2) * q, y, Math.sin(u * Math.PI * 2) * q], n, finish: look })
+    for (const side of [-1, 1]) this.patch(steps, 1, (u, v) => at(u, v ? outer(u) : hole, side * h, [0, side, 0]))
+    for (let i = 0; i < steps; i++) {
+      const [a, b] = [i / steps, (i + 1) / steps]
+      const [p, q] = [at(a, outer(a), 0, [0, 0, 0]).p, at(b, outer(b), 0, [0, 0, 0]).p]
+      const n = unit([q[2] - p[2], 0, p[0] - q[0]])
+      this.patch(1, 1, (u, v) => at(u ? b : a, outer(u ? b : a), v ? h : -h, n))
+    }
+    this.patch(40, 1, (u, v) => at(u, hole, v ? h : -h, [-Math.cos(u * Math.PI * 2), 0, -Math.sin(u * Math.PI * 2)]))
+  }
+
+  /** A wire along any path. */
+  wire(path: (t: number) => Vec, r: number, look: Finish, steps: number, sides = 8) {
+    this.patch(sides, steps, (s, t) => {
+      const [a, b] = [path(t - 0.5 / steps), path(t + 0.5 / steps)]
+      const along = unit(sub(b, a))
+      const u = unit(cross(along, Math.abs(along[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]))
+      const v = cross(along, u)
+      const angle = s * Math.PI * 2
+      const n = u.map((x, i) => x * Math.cos(angle) + v[i] * Math.sin(angle)) as Vec
+      return { p: path(t).map((x, i) => x + n[i] * r) as Vec, n, finish: look }
     })
   }
 
@@ -141,7 +272,7 @@ export class Shape {
   }
 
   /** Cuts a flat outline out of solid material, with rounded edges. */
-  extrude(outline: [number, number][], depth: number, r: number, look: Finish) {
+  extrude(outline: [number, number][], depth: number, r: number, look: Finish, kind = 0) {
     const n = outline.length
     let area = 0
     outline.forEach(([x, y], i) => { const [p, q] = outline[(i + 1) % n]; area += x * q - p * y })
@@ -168,13 +299,13 @@ export class Shape {
         const [by, z, a] = profile[Math.round(v * (profile.length - 1))]
         const [x, y] = inset(u < 0.5 ? i : j, by)
         const e = ends[u < 0.5 ? 0 : 1]
-        return { p: [x, y, z], n: [e[0] * Math.sin(a), e[1] * Math.sin(a), Math.cos(a)], finish: look }
+        return { p: [x, y, z], n: [e[0] * Math.sin(a), e[1] * Math.sin(a), Math.cos(a)], finish: look, kind }
       })
     }
     const face = outline.map((_, i) => inset(i, r))
     for (const [a, b, c] of cutIntoTriangles(face, turn))
       for (const side of [1, -1]) {
-        const corner = (i: number): Point => ({ p: [face[i][0], face[i][1], (side * depth) / 2], n: [0, 0, side], finish: look })
+        const corner = (i: number): Point => ({ p: [face[i][0], face[i][1], (side * depth) / 2], n: [0, 0, side], finish: look, kind })
         this.triangle(corner(a), corner(b), corner(c))
       }
   }
@@ -202,9 +333,9 @@ export class Shape {
     let total = 0
     for (let i = 0; i < triangles; i++) {
       const o = i * step
-      const e: Vec = [v[o + 12] - v[o], v[o + 13] - v[o + 1], v[o + 14] - v[o + 2]]
-      const f: Vec = [v[o + 24] - v[o], v[o + 25] - v[o + 1], v[o + 26] - v[o + 2]]
-      sums[i] = total += Math.hypot(...cross(e, f))
+      const [ex, ey, ez] = [v[o + 12] - v[o], v[o + 13] - v[o + 1], v[o + 14] - v[o + 2]]
+      const [fx, fy, fz] = [v[o + 24] - v[o], v[o + 25] - v[o + 1], v[o + 26] - v[o + 2]]
+      sums[i] = total += Math.sqrt((ey * fz - ez * fy) ** 2 + (ez * fx - ex * fz) ** 2 + (ex * fy - ey * fx) ** 2)
     }
     const left = count - index
     for (let k = 0, i = 0; k < left; k++) {

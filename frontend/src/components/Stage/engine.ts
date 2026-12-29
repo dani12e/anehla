@@ -1,6 +1,6 @@
 import { createRenderer, MAX_WORDS } from './renderer'
 import type { Pose } from './renderer'
-import { drone, gemini, letterA, plan, solarGrid } from './formations'
+import { components, drone, gemini, letterA, OPENING, plan, solarGrid } from './formations'
 import type { Formation } from './formations'
 
 /**
@@ -8,10 +8,13 @@ import type { Formation } from './formations'
  *
  * Each drawing has a slot in the page, marked with data-slot. It rests
  * in the slot nearest the middle of the screen and, as the page scrolls, flows
- * on to form the next one. Slots are ordinary elements, so layout stays in CSS.
+ * on to form the next one. The solar grid and the drone instead trade solid
+ * pieces: panels let go, components drift past, the aircraft is put together. Slots are ordinary elements, so layout stays in CSS.
  */
 
-const INTRO_MS = 3400
+const INTRO_MS = 2900
+/** Once formed, the logo opens into its three parts. */
+const OPEN_MS = 900
 /** Grains in flight fade away close to anything people read. */
 const READABLE = '.home h1, .home h2, .home h3, .home p, .home .btn, .home .text-link, .home-approach svg, .waitlist-form'
 const clamp = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v)
@@ -36,6 +39,9 @@ export function startStage(canvas: HTMLCanvasElement, root: HTMLElement, onTooSl
   let sharpness = small ? 1.75 : 2
   let slowness = 16 // running average, in milliseconds per frame
   const formations: (Formation | undefined)[] = []
+  const solarAt = slots.findIndex((slot) => slot.dataset.slot === 'solar')
+  const kit = slots.length // the loose components are kept after the slots' own forms
+  const logo = slots[0].querySelector('svg')
 
   const build = (slot: HTMLElement): Formation => {
     switch (slot.dataset.slot) {
@@ -92,13 +98,18 @@ export function startStage(canvas: HTMLCanvasElement, root: HTMLElement, onTooSl
   let warmed = 0
   let wasIdle = false
 
+  const readyKit = () => {
+    if (!formations[kit]) renderer.load(kit, (formations[kit] = components()))
+    return kit
+  }
+
   const pose = (i: number, time: number): Pose => {
     const box = slots[i].getBoundingClientRect()
     const formation = ready(i)
     const yaw = formation.yaw + (Math.sin(time * 0.45) * 0.1 + pointer.tiltX * 0.42) * formation.sway
     const pitch = formation.pitch + (Math.cos(time * 0.38) * 0.03 + pointer.tiltY * 0.2) * formation.sway
     const hover = (formation.hover ?? 0) * Math.sin(time * 1.6) * box.width
-    return { x: box.left + box.width / 2, y: box.top - offset + box.height / 2 + hover, scale: box.width, m: rotation(yaw, pitch) }
+    return { x: box.left + box.width * (0.5 + (formation.shift ?? 0)), y: box.top - offset + box.height / 2 + hover, scale: box.width, m: rotation(yaw, pitch) }
   }
 
   const tick = (now: number) => {
@@ -116,8 +127,15 @@ export function startStage(canvas: HTMLCanvasElement, root: HTMLElement, onTooSl
     const time = (now - first) / 1000
     const intro = clamp((now - first) / INTRO_MS)
 
-    // Shape the later drawings once the opening is over, one per frame.
-    if (intro === 1 && warmed < slots.length) ready(warmed++)
+    // Shape the later drawings once the opening is over, one at a time.
+    if (now - first > INTRO_MS + OPEN_MS + warmed * 150 && warmed <= slots.length) {
+      if (warmed < slots.length) ready(warmed)
+      else readyKit()
+      warmed++
+    }
+    // The flat logo already knows when to close: it follows the scroll.
+    const opened = clamp((now - first - INTRO_MS) / OPEN_MS)
+    const open = (1 - (1 - opened) ** 3) * Number(logo?.style.getPropertyValue('--open') || 1)
 
     // How far along the slots the page is: 1.5 is halfway from the second to the third.
     const centres = slots.map((slot) => {
@@ -158,15 +176,19 @@ export function startStage(canvas: HTMLCanvasElement, root: HTMLElement, onTooSl
         words.set([box.left, box.top - offset, box.right, box.bottom - offset], wordCount++ * 4)
       }
 
+    const isPieces = from === solarAt && travel > 0 && to !== from
     const resting = travel < 0.5 ? from : to
-    const { floor } = ready(resting)
+    const { floor, blur = 0.046 } = ready(resting)
     const settled = floor === undefined ? 0 : clamp(1 - Math.min(travel, 1 - travel) * 5) * clamp((intro - 0.75) / 0.25)
     renderer.draw({
+      open, between: isPieces ? readyKit() : null,
+      // On a phone the text sits between the two drawings, so the pieces hurry past it.
+      crossing: isPieces && width < 700 ? clamp((travel - 0.42) / 0.18) : travel,
       from, to: poseB === poseA ? from : to, poseA, poseB, time, travel: poseB === poseA ? 0 : travel, intro,
-      pointer: [pointer.x, pointer.y, pointer.force, small ? 80 : 135],
+      pointer: [pointer.x, pointer.y, pointer.force * (isPieces ? clamp(1 - Math.min(travel, 1 - travel) * 14) : 1), small ? 80 : 135],
       words, wordCount,
       shadow: settled > 0
-        ? { index: resting, pose: travel < 0.5 ? poseA : poseB, ground: floor!, strength: settled * 0.34 }
+        ? { index: resting, pose: travel < 0.5 ? poseA : poseB, ground: floor! + (resting === 0 ? open * OPENING : 0), strength: settled * 0.34, blur }
         : null,
     })
   }

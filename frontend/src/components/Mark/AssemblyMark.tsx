@@ -67,15 +67,15 @@ function AssemblyMark() {
         {GUIDES.map((d) => <path key={d} d={d} />)}
       </g>
       <g className="assembly-part" style={{ '--shift': `${-GAP}px` } as React.CSSProperties}>
-        {PARTS.apex.map((d) => <path key={d} d={d} fill="var(--colour-accent)" />)}
+        {PARTS.apex.map((d) => <path key={d} className="assembly-solid" d={d} fill="var(--colour-accent)" />)}
         <Label x={2175} y={680} text="Evolve" />
       </g>
       <g>
-        {PARTS.middle.map((d) => <path key={d} d={d} fill="var(--colour-primary)" />)}
+        {PARTS.middle.map((d) => <path key={d} className="assembly-solid" d={d} fill="var(--colour-primary)" />)}
         <Label x={2330} y={1090} text="Build" />
       </g>
       <g className="assembly-part" style={{ '--shift': `${GAP}px` } as React.CSSProperties}>
-        {PARTS.base.map((d) => <path key={d} d={d} fill="var(--colour-bronze)" />)}
+        {PARTS.base.map((d) => <path key={d} className="assembly-solid" d={d} fill="var(--colour-bronze)" />)}
         <Label x={2440} y={1450} text="Identify" />
       </g>
     </svg>

@@ -1,10 +1,10 @@
 import { PARTS } from '../Mark/parts'
 import { STARS, STAR_LINES } from '../../pages/HomePage/stars'
-import { finish, GLOW, outlineOf, Shape, unit } from './shape'
+import { finish, GLOW, LOWER, outlineOf, Shape, unit, UPPER } from './shape'
 import type { Finish, Vec } from './shape'
 
 /**
- * The five forms on the homepage.
+ * The five forms on the homepage, and the components that fly between two of them.
  * Space: x right, y down, z towards the viewer, with the slot's width equal to 1.
  */
 export interface Formation {
@@ -12,6 +12,8 @@ export interface Formation {
   mesh: Float32Array
   /** The same surface as loose grains, for the journey between forms. */
   grains: Float32Array
+  /** Which piece each corner of the solid belongs to. */
+  pieces: Float32Array
   yaw: number
   pitch: number
   /** How much it sways and follows the cursor. */
@@ -19,8 +21,12 @@ export interface Formation {
   hover?: number
   /** Height of the floor that catches the shadow, if there is one. */
   floor?: number
+  /** How far the shadow's edge spreads. */
+  blur?: number
+  /** How far the form sits to the right of its slot's middle. */
+  shift?: number
 }
-type Look = Omit<Formation, 'mesh' | 'grains'>
+type Look = Omit<Formation, 'mesh' | 'grains' | 'pieces'>
 
 /** Centres of the drone's rotors, as x and z. */
 export const ROTORS = [-0.27, -0.24, 0.27, -0.24, -0.27, 0.24, 0.27, 0.24]
@@ -35,54 +41,56 @@ const SILVER = finish('#C9CDCB', 0.85)
 const WHITE = finish('#FFFFFF', 0.1)
 
 const done = (shape: Shape, count: number, look: Look): Formation => ({
-  mesh: new Float32Array(shape.vertices),
+  mesh: shape.vertices,
   grains: shape.grains(count),
+  pieces: shape.pieces(),
   ...look,
 })
 
-/** The logo, cut from solid gold, enamel and bronze. */
+/** The flat drawing's own units: both drawings must line up with the same labels. */
+const DRAWN = 1310
+/** How far the upper and lower parts of the logo move when it opens. */
+export const OPENING = 120 / DRAWN
+
+/** The logo, cut from solid gold, enamel and bronze, on pins that show when it opens. */
 export function letterA(count: number): Formation {
-  const size = 1090
+  const at = (x: number, y: number): [number, number] => [(x - 2082) / DRAWN, (y - 985) / DRAWN]
   const shape = new Shape()
-  const looks = { base: BRONZE, middle: TEAL, apex: GOLD }
+  const looks = { base: [BRONZE, LOWER], middle: [TEAL, 0], apex: [GOLD, UPPER] } as const
   for (const name of ['base', 'middle', 'apex'] as const)
-    for (const path of PARTS[name]) {
-      const outline = outlineOf(path).map(([x, y]): [number, number] => [(x - 2082) / size, (y - 984) / size])
-      shape.extrude(outline, 175 / size, 13 / size, looks[name])
-    }
-  return done(shape, count, { yaw: -0.5, pitch: 0.1, sway: 1, floor: 506 / size })
+    for (const path of PARTS[name])
+      shape.extrude(outlineOf(path).map(([x, y]) => at(x, y)), 175 / DRAWN, 13 / DRAWN, looks[name][0], looks[name][1])
+  for (const [x, top, bottom, upper, lower] of [[1922, 880, 1060, UPPER, 0], [2256, 880, 1060, UPPER, 0], [1806, 1240, 1410, 0, LOWER], [2352, 1240, 1410, 0, LOWER]])
+    shape.patch(20, 1, (u, v) => {
+      const a = u * Math.PI * 2
+      const [px, py] = at(x, v ? bottom : top)
+      return { p: [px + (Math.cos(a) * 11) / DRAWN, py, (Math.sin(a) * 11) / DRAWN], n: [Math.cos(a), 0, Math.sin(a)], finish: SILVER, kind: v ? lower : upper }
+    })
+  return done(shape, count, { yaw: -0.3, pitch: 0.07, sway: 0.3, floor: at(0, 1489.5)[1], shift: (2082 - 1600) / DRAWN - 0.5 })
 }
 
-/** The savings plan as a ribbon. `heightAt` gives 0 (top) to 1 (bottom). */
+/** Monthly savings as stacks of coins. `heightAt` gives 0 (top) to 1 (bottom). */
 export function plan(count: number, aspect: number, heightAt: (x: number) => number): Formation {
   const shape = new Shape()
-  const depth = 0.12
-  const y = (x: number) => (heightAt(Math.max(0, Math.min(1, x))) - 0.5) * aspect
-  const tint = (x: number): Finish => {
-    const t = Math.max(0, Math.min(1, (x - 0.24) / 0.02))
-    return { colour: WHITE.colour.map((v, i) => v + (GOLD.colour[i] - v) * t) as Vec, metal: 0.1 + t * 0.9 }
+  const isNarrow = aspect > 0.4
+  const stacks = isNarrow ? 9 : 17
+  const step = 1 / stacks
+  const r = step * 0.42
+  const thick = r * (isNarrow ? 0.24 : 0.27)
+  const floor = aspect / 2
+  const wobble = (n: number) => (((n * 0.618034) % 1) - 0.5) * r * 0.09
+  const coin = (c: Vec, look: Finish, isTop: boolean) => {
+    shape.disc(c, r, thick * 0.97, look, thick * 0.2, isTop ? 48 : 28, isTop ? 0 : r * 0.75)
+    if (!isTop) return
+    shape.ring([c[0], c[1] - thick * 0.48, c[2]], r * 0.8, thick * 0.12, look)
+    shape.disc([c[0], c[1] - thick * 0.5, c[2]], r * 0.3, thick * 0.3, look, thick * 0.1)
   }
-  // A band with softly rounded front and back edges.
-  const thick = 0.0045
-  const profile: [number, number, number, number][] = []
-  for (let i = 0; i <= 8; i++) { const a = (i / 8) * Math.PI; profile.push([depth / 2 + Math.sin(a) * thick, -Math.cos(a) * thick, Math.sin(a), -Math.cos(a)]) }
-  for (let i = 0; i <= 8; i++) { const a = Math.PI + (i / 8) * Math.PI; profile.push([-depth / 2 + Math.sin(a) * thick, -Math.cos(a) * thick, Math.sin(a), -Math.cos(a)]) }
-  profile.push(profile[0])
-  shape.patch(profile.length - 1, 220, (u, x) => {
-    const [z, up, nz, ny] = profile[Math.round(u * (profile.length - 1))]
-    const slope = (y(x + 0.012) - y(x - 0.012)) / 0.024
-    return { p: [x - 0.5, y(x) + up, z], n: unit([-slope * ny, ny, nz]), finish: tint(x) }
-  })
-  // Fine light falling from the front edge.
-  shape.loose.push({
-    share: 0.3,
-    at: (random) => {
-      const x = Math.floor(random() * 200 + 0.5) / 200
-      const top = y(x) + thick
-      return { p: [x - 0.5, top + (aspect / 2 - top) * random() ** 1.7, depth / 2], n: [0, 0, 1], kind: GLOW, finish: tint(x) }
-    },
-  })
-  return done(shape, count, { yaw: 0, pitch: 0.34, sway: 0.12 })
+  for (let i = 0; i < stacks; i++) {
+    const x = (i + 0.5) * step
+    const coins = Math.max(1, Math.round(((1 - heightAt(x)) * aspect) / thick))
+    for (let k = 0; k < coins; k++) coin([x - 0.5 + wobble(i * 7 + k * 3), floor - (k + 0.5) * thick, wobble(i * 5 + k * 4 + 1)], x < 0.25 ? SILVER : GOLD, k === coins - 1)
+  }
+  return done(shape, count, { yaw: 0, pitch: 0.3, sway: 0.12, floor, blur: 0.022 })
 }
 
 export function solarGrid(count: number): Formation {
@@ -91,6 +99,7 @@ export function solarGrid(count: number): Formation {
   const [rise, run] = [Math.sin(0.6) * 0.085, Math.cos(0.6) * 0.085]
   for (let i = 0; i < 3; i++)
     for (let j = 0; j < 2; j++) {
+      s.piece()
       const x = -0.4 + i * 0.137
       const z = -0.17 + j * 0.24
       const y = floor - 0.085
@@ -110,6 +119,7 @@ export function solarGrid(count: number): Formation {
     }
   // Shared battery, charged part of the way.
   const [bx, r] = [0.07, 0.058]
+  s.piece()
   s.tube([bx, floor, 0], [bx, floor - 0.105, 0], r * 0.985, r * 0.985, GOLD)
   s.column([bx, floor - 0.105, 0], r * 0.985, 0.066, PALE)
   for (const y of [0.004, 0.106, 0.158]) s.ring([bx, floor - y, 0], r, 0.004, SILVER)
@@ -117,6 +127,7 @@ export function solarGrid(count: number): Formation {
   // Three homes with gabled roofs.
   for (const [x, z] of [[0.3, -0.24], [0.43, 0], [0.3, 0.24]]) {
     const [w, h, d] = [0.1, 0.078, 0.11]
+    s.piece()
     s.box([x, floor - h / 2, z], w, h, d, 0.0025, PALE)
     s.box([x - w / 2, floor - 0.025, z], 0.006, 0.05, 0.028, 0.002, TEAL)
     s.box([x + 0.018, floor - 0.044, z + d / 2], 0.03, 0.026, 0.005, 0.002, TEAL)
@@ -137,7 +148,10 @@ export function solarGrid(count: number): Formation {
     [[0.18, y, 0], [0.18, y, 0.24], [0.65, 0.85]],
     [[0.18, y, 0.24], [0.25, y, 0.24], [0.85, 1]],
   ]
-  for (const [a, b, flow] of wires) s.tube(a, b, t, t, INK, flow)
+  for (const [a, b, flow] of wires) {
+    s.piece()
+    s.tube(a, b, t, t, INK, flow)
+  }
   for (const z of [-0.24, 0, 0.24]) s.ellipsoid([0.18, y, z], [t * 1.6, t * 1.6, t * 1.6], INK, 14)
   return done(s, count, { yaw: 0.5, pitch: 0.55, sway: 0.5, floor })
 }
@@ -148,16 +162,20 @@ export function drone(count: number): Formation {
   s.ellipsoid([0, -0.05, -0.012], [0.058, 0.024, 0.088], INK, 44)
   s.ellipsoid([0, -0.018, 0.137], [0.021, 0.017, 0.018], INK, 24)
   s.ellipsoid([0, -0.018, 0.149], [0.0085, 0.0085, 0.008], SILVER, 18)
+  s.piece()
   s.box([0, 0.07, 0], 0.13, 0.095, 0.13, 0.009, GOLD)
   s.box([0, 0.07, 0], 0.02, 0.0965, 0.1315, 0.009, BRONZE)
   s.column([0, 0.028, 0], 0.034, 0.03, INK)
   for (let i = 0; i < 4; i++) {
     const [cx, cz] = [ROTORS[i * 2], ROTORS[i * 2 + 1]]
     const [sx, sz] = [Math.sign(cx), Math.sign(cz)]
+    s.piece()
     s.tube([sx * 0.05, -0.028, sz * 0.06], [cx, -0.046, cz], 0.016, 0.0085, INK)
     s.column([cx, -0.026, cz], 0.021, 0.052, SILVER)
     s.ellipsoid([cx, -0.086, cz], [0.012, 0.01, 0.012], GOLD, 20)
+    s.piece()
     s.ring([cx, -0.078, cz], 0.158, 0.0062, TEAL)
+    s.piece()
     for (let blade = 0; blade < 3; blade++) {
       const a = (blade / 3) * Math.PI * 2 + i
       const [c, d] = [Math.cos(a), Math.sin(a)]
@@ -169,13 +187,131 @@ export function drone(count: number): Formation {
         return { p: [cx + c * q - d * w, -0.09 + w * twist, cz + d * q + c * w], n: unit([d * twist, -1, -c * twist]), kind: i + 1, finish: BRONZE }
       })
     }
+    s.piece()
     s.tube([sx * 0.05, 0, sz * 0.09], [sx * 0.115, 0.13, sz * 0.1], 0.006, 0.0045, INK)
   }
   for (const sx of [-1, 1]) {
+    s.piece()
     s.tube([sx * 0.115, 0.13, -0.135], [sx * 0.115, 0.13, 0.135], 0.0058, 0.0058, INK)
     for (const z of [-0.135, 0.135]) s.ellipsoid([sx * 0.115, 0.13, z], [0.0058, 0.0058, 0.0058], INK, 12)
   }
   return done(s, count, { yaw: 0.62, pitch: 0.42, sway: 0.7, hover: 0.016, floor: 0.27 })
+}
+
+const COPPER = finish('#C77B45', 1)
+const RED = finish('#A8432F', 0.1)
+
+/** Mechanical and electronic components, each its own piece, floating in a loose cloud. */
+export function components(): Formation {
+  const s = new Shape()
+  const leg = (x: number, z: number, from: number, to: number) => s.tube([x, from, z], [x, to, z], 0.0022, 0.0022, SILVER)
+  const chip = (w: number, d: number, legs: number) => {
+    s.box([0, 0, 0], w, 0.018, d, 0.003, INK)
+    s.disc([-w * 0.36, -0.0095, -d * 0.32], 0.004, 0.002, SILVER)
+    for (let i = 0; i < legs; i++)
+      for (const side of [-1, 1]) {
+        const x = ((i + 0.5) / legs - 0.5) * w * 0.92
+        s.box([x, 0.002, side * (d / 2 + 0.006)], 0.006, 0.0025, 0.016, 0.001, SILVER)
+        s.box([x, 0.009, side * (d / 2 + 0.0135)], 0.006, 0.015, 0.0025, 0.001, SILVER)
+      }
+  }
+  const capacitor = (r: number, h: number, look: Finish) => {
+    s.disc([0, 0, 0], r, h, look, r * 0.16, 36)
+    s.disc([0, -h / 2, 0], r * 0.84, 0.002, SILVER)
+    s.ring([0, h * 0.32, 0], r, r * 0.07, look)
+    leg(-r * 0.4, 0, h / 2, h / 2 + 0.03)
+    leg(r * 0.4, 0, h / 2, h / 2 + 0.03)
+  }
+  const resistor = () => {
+    s.tube([-0.075, 0, 0], [0.075, 0, 0], 0.0022, 0.0022, SILVER)
+    s.tube([-0.026, 0, 0], [0.026, 0, 0], 0.0105, 0.0105, PALE)
+    for (const x of [-0.026, 0.026]) s.ellipsoid([x, 0, 0], [0.01, 0.0135, 0.0135], PALE, 22)
+    for (const [x, look] of [[-0.014, TEAL], [-0.003, GOLD], [0.008, RED]] as [number, Finish][]) s.tube([x - 0.0028, 0, 0], [x + 0.0028, 0, 0], 0.0109, 0.0109, look)
+  }
+  const gear = (r: number, teeth: number, look: Finish) => {
+    s.gear(r, r * 0.3, teeth, r * 0.3, look)
+    s.ring([0, -r * 0.15, 0], r * 0.42, r * 0.05, look)
+    s.ring([0, r * 0.15, 0], r * 0.42, r * 0.05, look)
+  }
+  const coil = () => {
+    s.ring([0, 0, 0], 0.04, 0.0125, INK)
+    s.wire((t) => {
+      const [a, b] = [t * Math.PI * 1.85, t * Math.PI * 2 * 26]
+      const q = 0.04 + Math.cos(b) * 0.0155
+      return [Math.cos(a) * q, Math.sin(b) * 0.0155, Math.sin(a) * q]
+    }, 0.0026, COPPER, 320, 6)
+  }
+  const motor = () => {
+    s.disc([0, 0, 0], 0.036, 0.05, SILVER, 0.005, 44)
+    s.disc([0, 0.03, 0], 0.03, 0.014, INK, 0.003, 36)
+    s.disc([0, -0.028, 0], 0.013, 0.01, GOLD)
+    s.tube([0, -0.025, 0], [0, -0.066, 0], 0.005, 0.005, SILVER)
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2
+      s.box([Math.cos(a) * 0.0355, 0.004, Math.sin(a) * 0.0355], 0.004, 0.026, 0.004, 0.0015, COPPER)
+    }
+  }
+  const bearing = () => {
+    s.ring([0, 0, 0], 0.041, 0.0075, SILVER)
+    s.ring([0, 0, 0], 0.02, 0.0065, SILVER)
+    for (let i = 0; i < 9; i++) s.ellipsoid([Math.cos((i / 9) * Math.PI * 2) * 0.0305, 0, Math.sin((i / 9) * Math.PI * 2) * 0.0305], [0.0078, 0.0078, 0.0078], GOLD, 18)
+  }
+  const bolt = () => {
+    s.put([0, -0.03, 0], [1, 0, 0], Math.PI / 2, 1, () =>
+      s.extrude(Array.from({ length: 6 }, (_, i): [number, number] => [Math.cos((i / 6) * Math.PI * 2) * 0.02, Math.sin((i / 6) * Math.PI * 2) * 0.02]), 0.016, 0.002, SILVER))
+    s.disc([0, 0.008, 0], 0.0095, 0.062, SILVER, 0.002)
+    s.wire((t) => [Math.cos(t * 56) * 0.0097, -0.008 + t * 0.044, Math.sin(t * 56) * 0.0097], 0.0017, SILVER, 200, 5)
+  }
+  const cell = () => {
+    s.disc([0, 0, 0], 0.021, 0.09, TEAL, 0.003, 36)
+    s.disc([0, -0.028, 0], 0.0213, 0.022, GOLD, 0.001, 36)
+    s.disc([0, -0.047, 0], 0.009, 0.007, SILVER)
+  }
+  const board = () => {
+    s.box([0, 0, 0], 0.25, 0.007, 0.17, 0.003, TEAL)
+    s.put([-0.03, -0.014, -0.012], [0, 1, 0], 0, 1, () => chip(0.066, 0.05, 7))
+    s.put([0.066, -0.01, 0.034], [0, 1, 0], Math.PI / 2, 0.7, () => chip(0.05, 0.034, 5))
+    for (const [x, z] of [[0.078, -0.052], [0.105, -0.052]]) s.put([x, -0.018, z], [0, 1, 0], 0, 0.62, () => capacitor(0.017, 0.044, INK))
+    for (let i = 0; i < 7; i++) {
+      const z = -0.034 + i * 0.0075
+      s.box([0.031, -0.0036, z], 0.05, 0.0014, 0.0018, 0.0005, GOLD)
+      s.box([0.056 + i * 0.0015, -0.0036, z + 0.012], 0.0018, 0.0014, 0.024, 0.0005, GOLD)
+      s.box([-0.088, -0.0036, z], 0.046, 0.0014, 0.0018, 0.0005, GOLD)
+      s.box([-0.09 + i * 0.013, -0.004, 0.073], 0.007, 0.002, 0.014, 0.0005, GOLD)
+      s.box([-0.055 + i * 0.013, -0.006, 0.045], 0.0075, 0.005, 0.004, 0.001, i % 3 ? INK : PALE)
+    }
+    for (const x of [-0.115, 0.115]) for (const z of [-0.075, 0.075]) s.ring([x, -0.0035, z], 0.005, 0.0016, GOLD)
+  }
+  // Each one: where it floats, how it is turned, how big it is.
+  const list: [() => void, Vec, number][] = [
+    [board, [0.02, 0.02, 0.02], 1.25],
+    [() => gear(0.085, 16, GOLD), [-0.27, -0.13, 0.05], 1.05],
+    [() => gear(0.055, 12, SILVER), [-0.15, -0.24, -0.02], 1],
+    [() => gear(0.05, 12, BRONZE), [0.33, 0.17, 0.05], 1.1],
+    [motor, [0.27, -0.12, 0.08], 1.35],
+    [motor, [-0.34, 0.16, 0.0], 1.1],
+    [coil, [-0.16, 0.2, 0.1], 1.25],
+    [coil, [0.42, -0.02, -0.1], 1],
+    [bearing, [0.12, -0.25, 0.04], 1.2],
+    [bearing, [-0.45, 0.0, 0.06], 0.9],
+    [() => chip(0.08, 0.06, 7), [0.14, 0.23, 0.12], 1.1],
+    [() => chip(0.055, 0.04, 5), [-0.42, -0.2, -0.05], 1],
+    [() => capacitor(0.02, 0.055, TEAL), [0.44, -0.2, 0.04], 1.1],
+    [() => capacitor(0.017, 0.044, INK), [-0.02, 0.29, 0.0], 1.1],
+    [resistor, [0.22, 0.02, 0.2], 1.1],
+    [resistor, [-0.05, -0.17, 0.16], 1.1],
+    [resistor, [-0.28, 0.29, 0.06], 1],
+    [bolt, [-0.17, 0.02, 0.2], 1.1],
+    [bolt, [0.4, 0.28, 0.02], 1],
+    [bolt, [0.03, -0.32, 0.05], 1],
+    [cell, [0.25, -0.29, -0.04], 1],
+    [cell, [-0.48, 0.24, -0.04], 0.95],
+  ]
+  list.forEach(([build, at, size], i) => {
+    s.piece()
+    s.put(at, [Math.sin(i * 2.1), Math.cos(i * 1.3) * 0.6, Math.sin(i * 0.7 + 1)], i ? 0.5 + ((i * 0.618) % 1) * 1.1 : 0.55, size, build)
+  })
+  return { mesh: s.vertices, pieces: s.pieces(), grains: new Float32Array(0), yaw: 0, pitch: 0, sway: 0 }
 }
 
 export function gemini(count: number): Formation {
