@@ -17,6 +17,10 @@
     height: calc(100svh - var(--header-height) - 1px);
 }
 
+.workshop-canvas.is-attached canvas {
+    position: absolute;
+}
+
 .problem {
     position: relative;
     display: grid;
@@ -83,8 +87,8 @@
 @media (max-width: 860px) {
     .problem {
         grid-template-columns: 1fr;
-        gap: 8px;
-        padding-block: 28px;
+        gap: 40px;
+        padding-block: 56px 40px;
     }
 
     .problem-text {

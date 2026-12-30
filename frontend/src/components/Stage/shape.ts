@@ -21,6 +21,11 @@ export const unit = (a: Vec): Vec => {
   return [a[0] / l, a[1] / l, a[2] / l]
 }
 
+/** Round things get fewer sides on a phone, where they are small and power is short. */
+let detail = 1
+export const setDetail = (value: number) => { detail = value }
+const sides = (count: number) => (count <= 12 ? count : Math.max(10, Math.round(count * detail)))
+
 /** A list of numbers that grows in place, so that building a form stays quick. */
 class Numbers {
   private data = new Float32Array(1 << 16)
@@ -158,7 +163,7 @@ export class Shape {
     const along = sub(b, a)
     const u = unit(cross(along, Math.abs(unit(along)[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]))
     const v = unit(cross(along, u))
-    this.patch(Math.max(r0, r1) < 0.004 ? 8 : 26, flow ? 40 : 1, (s, t) => {
+    this.patch(Math.max(r0, r1) < 0.004 ? (detail < 1 ? 5 : 8) : sides(26), flow ? 40 : 1, (s, t) => {
       const angle = s * Math.PI * 2
       const n = u.map((x, i) => x * Math.cos(angle) + v[i] * Math.sin(angle)) as Vec
       const r = r0 + (r1 - r0) * t
@@ -174,7 +179,7 @@ export class Shape {
       profile.push([r - round + Math.cos(a) * round, -height + round - Math.sin(a) * round, a])
     }
     profile.push([0, -height, Math.PI / 2])
-    this.patch(48, profile.length - 1, (s, t) => {
+    this.patch(sides(48), profile.length - 1, (s, t) => {
       const [q, y, tilt] = profile[Math.round(t * (profile.length - 1))]
       const a = s * Math.PI * 2
       return { p: [c[0] + Math.cos(a) * q, c[1] + y, c[2] + Math.sin(a) * q], n: [Math.cos(a) * Math.cos(tilt), -Math.sin(tilt), Math.sin(a) * Math.cos(tilt)], finish: look }
@@ -182,10 +187,10 @@ export class Shape {
   }
 
   /** A coin or washer: flat faces, a rounded rim. Lies flat, centred on c. */
-  disc(c: Vec, r: number, height: number, look: Finish, round = height * 0.3, detail = 30, hollow = 0) {
+  disc(c: Vec, r: number, height: number, look: Finish, round = height * 0.3, around = 30, hollow = 0) {
     const h = height / 2
     const profile: [number, number, number][] = [[hollow, -h, -Math.PI / 2], [r - round, -h, -Math.PI / 2], [r, -h + round, 0], [r, h - round, 0], [r - round, h, Math.PI / 2], [hollow, h, Math.PI / 2]]
-    this.patch(detail, profile.length - 1, (s, t) => {
+    this.patch(sides(around), profile.length - 1, (s, t) => {
       const [q, y, tilt] = profile[Math.round(t * (profile.length - 1))]
       const a = s * Math.PI * 2
       return { p: [c[0] + Math.cos(a) * q, c[1] + y, c[2] + Math.sin(a) * q], n: [Math.cos(a) * Math.cos(tilt), Math.sin(tilt), Math.sin(a) * Math.cos(tilt)], finish: look }
@@ -214,8 +219,8 @@ export class Shape {
   }
 
   /** A wire along any path. */
-  wire(path: (t: number) => Vec, r: number, look: Finish, steps: number, sides = 8) {
-    this.patch(sides, steps, (s, t) => {
+  wire(path: (t: number) => Vec, r: number, look: Finish, steps: number, around = 8) {
+    this.patch(detail < 1 ? Math.min(around, 6) : around, sides(steps), (s, t) => {
       const [a, b] = [path(t - 0.5 / steps), path(t + 0.5 / steps)]
       const along = unit(sub(b, a))
       const u = unit(cross(along, Math.abs(along[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]))
@@ -226,8 +231,8 @@ export class Shape {
     })
   }
 
-  ellipsoid(c: Vec, r: Vec, look: Finish, detail = 36) {
-    this.patch(detail, Math.round(detail / 2), (u, v) => {
+  ellipsoid(c: Vec, r: Vec, look: Finish, around = 36) {
+    this.patch(sides(around), Math.round(sides(around) / 2), (u, v) => {
       const [a, b] = [u * Math.PI * 2, v * Math.PI]
       const s: Vec = [Math.cos(a) * Math.sin(b), -Math.cos(b), Math.sin(a) * Math.sin(b)]
       return { p: s.map((x, i) => c[i] + x * r[i]) as Vec, n: unit(s.map((x, i) => x / r[i]) as Vec), finish: look }
@@ -236,7 +241,7 @@ export class Shape {
 
   /** A lying ring. */
   ring(c: Vec, r: number, thick: number, look: Finish) {
-    this.patch(96, 14, (u, v) => {
+    this.patch(sides(96), detail < 1 ? 7 : 14, (u, v) => {
       const [a, b] = [u * Math.PI * 2, v * Math.PI * 2]
       const q = r + Math.cos(b) * thick
       return {

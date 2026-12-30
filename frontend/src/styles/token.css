@@ -44,3 +44,12 @@
     --section-space: clamp(72px, 9vw, 136px);
     --header-height: 76px;
 }
+
+/* Phones get wider margins and more air between sections. */
+@media (max-width: 680px) {
+    :root {
+        --page-gutter: 24px;
+        --section-space: 96px;
+        --header-height: 68px;
+    }
+}
