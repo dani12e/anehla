@@ -18,6 +18,7 @@ uniform vec4 pointer; // x, y, force, reach
 uniform vec2 rotors[4];
 uniform float open; // how far apart the parts of the logo are
 uniform vec3 middle; // the form's centre on the page, and its size
+uniform vec2 eye; // the point on the page the viewer is straight in front of
 
 float ease(float v) { v = clamp(v, 0.0, 1.0); return v * v * (3.0 - 2.0 * v); }
 vec3 moving(vec3 q, float kind) {
@@ -32,7 +33,8 @@ vec3 moving(vec3 q, float kind) {
 }
 vec4 onScreen(vec3 p) {
   float w = (${EYE}.0 - p.z) / ${EYE}.0;
-  return vec4(vec2(p.x - view.x * 0.5, view.y * 0.5 - p.y) / (view * 0.5), clamp(-p.z / 2400.0, -0.99, 0.99) * w, w);
+  vec2 at = p.xy - eye + (eye - view * 0.5) * w;
+  return vec4(vec2(at.x, -at.y) / (view * 0.5), clamp(-p.z / 2400.0, -0.99, 0.99) * w, w);
 }
 `
 
@@ -46,7 +48,7 @@ float studio(vec3 r) {
   return light;
 }
 vec3 shade(vec3 n, vec3 world, vec4 look) {
-  vec3 toEye = normalize(vec3(view * 0.5, ${EYE}.0) - world);
+  vec3 toEye = normalize(vec3(eye, ${EYE}.0) - world);
   if (dot(n, toEye) < 0.0) n = -n;
   // The lights are close, so their reflections glide across flat faces too.
   float light = studio(normalize(reflect(-toEye, n) + vec3((world.xy - middle.xy) / middle.z * vec2(-0.4, 0.6), 0.0)));
@@ -118,7 +120,7 @@ void main() {
       tumble = around(axis, (id - 0.5) * (time * 0.7 + clock * 5.0));
       loose = 1.0;
     }
-    vec2 screen = view * 0.5 + (centre.xy - view * 0.5) * ${EYE}.0 / (${EYE}.0 - centre.z);
+    vec2 screen = eye + (centre.xy - eye) * ${EYE}.0 / (${EYE}.0 - centre.z);
     size *= mix(1.0, awayFromWords(screen, 0.13 * cloud.z), loose);
   }
   // Pieces rise a little to meet the cursor.
@@ -181,7 +183,8 @@ void main() {
   at = vec2(gl_VertexID & 1, gl_VertexID >> 1);
   vec3 p = origin.xyz + turn * vec3((at.x * 2.0 - 1.0) * ${REACH}, ground, (at.y * 2.0 - 1.0) * ${REACH}) * origin.w;
   float w = (${EYE}.0 - p.z) / ${EYE}.0;
-  gl_Position = vec4(vec2(p.x - view.x * 0.5, view.y * 0.5 - p.y) / (view * 0.5), 0.0, w);
+  vec2 spot = p.xy - eye + (eye - view * 0.5) * w;
+  gl_Position = vec4(vec2(spot.x, -spot.y) / (view * 0.5), 0.0, w);
 }`
 const FLOOR_FRAGMENT = `#version 300 es
 precision highp float;
@@ -220,6 +223,8 @@ export interface Act {
   isLeaving?: boolean
   cloud?: [number, number, number, number]
   goal?: Pose
+  /** The point the viewer is straight in front of. The middle of the canvas if left out. */
+  eye?: [number, number]
   /** How strong its shadow is, from 0 to 1. */
   shadow?: { ground: number; strength: number; blur: number }
 }
@@ -294,13 +299,14 @@ export function createRenderer(canvas: HTMLCanvasElement) {
     gl.uniform4fv(at('pointer'), frame.pointer)
     gl.uniform1f(at('open'), frame.open)
   }
-  const setPose = (at: Uniforms, pose: Pose) => {
+  const setPose = (at: Uniforms, pose: Pose, [x, y]: [number, number] = [size[0] / 2, size[1] / 2]) => {
+    gl.uniform2f(at('eye'), x, y)
     gl.uniformMatrix3fv(at('turn'), true, pose.m)
     gl.uniform4f(at('origin'), pose.x, pose.y, pose.z ?? 0, pose.scale)
     gl.uniform3f(at('middle'), pose.x, pose.y, pose.scale)
   }
 
-  const castShadow = (frame: Frame, { index, pose, shadow }: Act) => {
+  const castShadow = (frame: Frame, { index, pose, shadow, eye }: Act) => {
     if (!shadow || shadow.strength <= 0) return
     gl.disable(gl.DEPTH_TEST)
     begin(mask, frame)
@@ -316,7 +322,7 @@ export function createRenderer(canvas: HTMLCanvasElement) {
     gl.generateMipmap(gl.TEXTURE_2D)
 
     begin(floor, frame)
-    setPose(floor.at, pose)
+    setPose(floor.at, pose, eye)
     gl.uniform1f(floor.at('ground'), shadow.ground)
     gl.uniform1f(floor.at('strength'), shadow.strength * 0.34)
     gl.uniform1f(floor.at('blur'), shadow.blur)
@@ -354,10 +360,10 @@ export function createRenderer(canvas: HTMLCanvasElement) {
       gl.uniform1i(at('wordCount'), frame.wordCount)
       if (frame.wordCount) gl.uniform4fv(at('words'), frame.words)
       gl.bindVertexArray(layouts[1])
-      for (const { index, pose, style, clock, pace = [0, 0.5, 0.5], isLeaving = false, cloud = [pose.x, pose.y, pose.scale, 1], goal = pose } of frame.acts) {
+      for (const { index, pose, style, clock, pace = [0, 0.5, 0.5], isLeaving = false, cloud = [pose.x, pose.y, pose.scale, 1], goal = pose, eye } of frame.acts) {
         attach(forms[index].mesh, 0, 3)
         attach(forms[index].pieces, 3, 1)
-        setPose(at, pose)
+        setPose(at, pose, eye)
         gl.uniform4f(at('goal'), goal.x, goal.y, 0, goal.scale)
         gl.uniform1i(at('style'), style)
         gl.uniform1f(at('clock'), clock)
@@ -367,13 +373,13 @@ export function createRenderer(canvas: HTMLCanvasElement) {
         gl.drawArrays(gl.TRIANGLES, 0, forms[index].corners)
       }
 
-      for (const { index, pose, style, clock } of frame.acts) {
+      for (const { index, pose, style, clock, eye } of frame.acts) {
         if (!forms[index].points) continue
         begin(glow, frame)
         gl.enable(gl.BLEND)
         gl.bindVertexArray(layouts[0])
         attach(forms[index].glow, 0, 1)
-        setPose(glow.at, pose)
+        setPose(glow.at, pose, eye)
         gl.uniform1f(glow.at('strength'), style === WHOLE ? 1 : Math.max(0, clock * 2 - 1))
         gl.drawArrays(gl.POINTS, 0, forms[index].points)
         gl.disable(gl.BLEND)

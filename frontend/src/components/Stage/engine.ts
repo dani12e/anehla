@@ -1,5 +1,7 @@
 import { createRenderer, DROP, GLIDE, GROW, LOOSE, MAX_WORDS, WHOLE } from './renderer'
 import type { Act, Pose } from './renderer'
+import { attach, isPhone, PHONE_DETAIL } from './attach'
+import { setDetail } from './shape'
 import { components, drone, gemini, letterA, OPENING, plan, solarGrid } from './formations'
 import type { Formation } from './formations'
 
@@ -27,13 +29,17 @@ export function startStage(canvas: HTMLCanvasElement, root: HTMLElement, onTooSl
   const slots = [...root.querySelectorAll<HTMLElement>('[data-slot]')]
   const readable = [...root.querySelectorAll<HTMLElement>(READABLE)]
   const small = window.innerWidth < 700
+  setDetail(isPhone() ? PHONE_DETAIL : 1)
   const renderer = createRenderer(canvas)
   if (!renderer || !slots.length) return null
 
   let width = 0
   let height = 0
-  let offset = 0 // the canvas starts below the header
-  let sharpness = small ? 1.75 : 2
+  let offset = 0 // where the canvas starts on the screen
+  let viewTop = 0 // what can be seen starts below the header
+  let viewHeight = 0
+  const follow = attach(canvas)
+  let sharpness = small ? 1.6 : 2
   let slowness = 16 // running average, in milliseconds per frame
   const formations: (Formation | undefined)[] = []
   const solarAt = slots.findIndex((slot) => slot.dataset.slot === 'solar')
@@ -84,6 +90,8 @@ export function startStage(canvas: HTMLCanvasElement, root: HTMLElement, onTooSl
     width = canvas.clientWidth
     height = canvas.clientHeight
     offset = canvas.getBoundingClientRect().top
+    viewTop = follow ? (document.querySelector('header')?.offsetHeight ?? 0) + 1 : offset
+    viewHeight = follow ? document.documentElement.clientHeight - viewTop : height
     renderer.resize(width, height, Math.min(window.devicePixelRatio || 1, sharpness))
   }
 
@@ -116,13 +124,17 @@ export function startStage(canvas: HTMLCanvasElement, root: HTMLElement, onTooSl
     // Keep it smooth: drop to fewer pixels first, then to the pictures.
     if (now > last) slowness += (Math.min(now - last, 250) - slowness) * 0.03
     if (slowness > 100) return onTooSlow()
-    if (slowness > 30 && sharpness > 1) {
+    if (slowness > 36 && sharpness > 1) {
       sharpness = 1
       resize()
     }
     const dt = Math.min((now - last) / 1000, 0.05)
     last = now
     const time = (now - first) / 1000
+    if (follow) {
+      follow()
+      offset = canvas.getBoundingClientRect().top
+    }
     const intro = clamp((now - first) / INTRO_MS)
 
     // Shape the later drawings once the opening is over, one at a time.
@@ -138,12 +150,12 @@ export function startStage(canvas: HTMLCanvasElement, root: HTMLElement, onTooSl
     // How far along the slots the page is: 1.5 is halfway from the second to the third.
     const centres = slots.map((slot) => {
       const box = slot.getBoundingClientRect()
-      return box.top - offset + box.height / 2
+      return box.top - viewTop + box.height / 2
     })
     let target = 0
     for (let i = 0; i < slots.length - 1; i++) {
-      const leave = centres[i] - height * 0.3
-      const arrive = centres[i + 1] - height * 0.68
+      const leave = centres[i] - viewHeight * 0.3
+      const arrive = centres[i + 1] - viewHeight * 0.68
       if (leave < 0) target = i + clamp(-leave / Math.max(1, arrive - leave))
     }
     progress += (target - progress) * (1 - Math.exp(-dt * 8))
@@ -168,7 +180,7 @@ export function startStage(canvas: HTMLCanvasElement, root: HTMLElement, onTooSl
     if (isTrading)
       for (const element of readable) {
         const box = element.getBoundingClientRect()
-        if (box.bottom < offset - 46 || box.top > height + offset + 46 || wordCount === MAX_WORDS) continue
+        if (box.bottom < viewTop - 46 || box.top > viewTop + viewHeight + 46 || wordCount === MAX_WORDS) continue
         words.set([box.left, box.top - offset, box.right, box.bottom - offset], wordCount++ * 4)
       }
 
@@ -199,7 +211,7 @@ export function startStage(canvas: HTMLCanvasElement, root: HTMLElement, onTooSl
       if (travel > 0.1) acts.push({ index: readyKit(), pose: { x: 0, y: 0, scale: cloud[2], m: [1, 0, 0, 0, 1, 0, 0, 0, 1] }, style: LOOSE, clock: travel, cloud, goal: b })
     } else {
       // The logo, the coins and the finished drone scroll away with the page.
-      if (from > 0 && from !== droneAt && from !== slots.length - 1 && slots[from - 1].getBoundingClientRect().bottom > offset) acts.push(whole(from - 1))
+      if (from > 0 && from !== droneAt && from !== slots.length - 1 && slots[from - 1].getBoundingClientRect().bottom > (follow ? 0 : offset)) acts.push(whole(from - 1))
       if (from === droneAt && travel > 0) {
         const at = pose(from, time)
         const gone = clamp((travel - 0.05) / 0.6) ** 2
@@ -207,7 +219,13 @@ export function startStage(canvas: HTMLCanvasElement, root: HTMLElement, onTooSl
       } else acts.push(whole(from))
       if (travel > 0) acts.push(arriving(from + 1))
     }
-    renderer.draw({ acts, time, open, pointer: [pointer.x, pointer.y, pointer.force, small ? 80 : 135], words, wordCount })
+    // On a phone each form is seen from straight ahead, wherever it is on the screen.
+    if (follow)
+      for (const act of acts) act.eye = isTrading && act.cloud ? [act.cloud[0], act.cloud[1]] : [act.pose.x, act.pose.y]
+    // Off the screen there is nothing to draw, even though the canvas reaches there.
+    const isSeen = ({ style, pose: { y, scale } }: Act) =>
+      !follow || style !== WHOLE || Math.abs(y + offset - viewTop - viewHeight / 2) < viewHeight / 2 + scale * 0.75
+    renderer.draw({ acts: acts.filter(isSeen), time, open, pointer: [pointer.x, pointer.y, pointer.force, small ? 80 : 135], words, wordCount })
   }
 
   const aim = (event: PointerEvent) => {
@@ -225,12 +243,6 @@ export function startStage(canvas: HTMLCanvasElement, root: HTMLElement, onTooSl
     pointer.tiltX = event.clientX / width - 0.5
     pointer.tiltY = event.clientY / height - 0.5
   }
-  const onTap = (event: PointerEvent) => {
-    if (event.pointerType !== 'touch') return
-    aim(event)
-    pointer.force = 0.8
-    pointer.target = 0
-  }
   const onLeave = () => { pointer.target = 0 }
   const onVisibility = () => {
     cancelAnimationFrame(frame)
@@ -244,7 +256,6 @@ export function startStage(canvas: HTMLCanvasElement, root: HTMLElement, onTooSl
   resize()
   observer.observe(canvas)
   window.addEventListener('pointermove', onMove, { passive: true })
-  window.addEventListener('pointerdown', onTap, { passive: true })
   document.documentElement.addEventListener('pointerleave', onLeave)
   document.addEventListener('visibilitychange', onVisibility)
   frame = requestAnimationFrame(tick)
@@ -253,7 +264,6 @@ export function startStage(canvas: HTMLCanvasElement, root: HTMLElement, onTooSl
     cancelAnimationFrame(frame)
     observer.disconnect()
     window.removeEventListener('pointermove', onMove)
-    window.removeEventListener('pointerdown', onTap)
     document.documentElement.removeEventListener('pointerleave', onLeave)
     document.removeEventListener('visibilitychange', onVisibility)
     renderer.destroy()

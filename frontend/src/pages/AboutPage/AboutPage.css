@@ -138,6 +138,24 @@
 }
 
 @media (max-width: 680px) {
+    .about-hero-text {
+        padding-top: 56px;
+    }
+
+    .about-hero .orrery {
+        height: 96vw;
+        margin-block: 16px 40px;
+    }
+
+    .about-purpose .wrap {
+        row-gap: 72px;
+    }
+
+    .about-answers,
+    .about-answers dl {
+        gap: 48px;
+    }
+
     .about-purpose .wrap {
         grid-template-columns: 1fr;
     }

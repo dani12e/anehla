@@ -1,3 +1,5 @@
+import { isPhone, PHONE_DETAIL } from './attach'
+import { setDetail } from './shape'
 import { ORBITS, orrery } from './formations'
 import { createRenderer, WHOLE } from './renderer'
 import type { Act } from './renderer'
@@ -12,6 +14,7 @@ const SPEEDS = [2.1, 1.35, 0.85]
 const STARTS = [3.35, 0.1, 2.05]
 
 export function startMachine(canvas: HTMLCanvasElement, area: HTMLElement, labels: HTMLElement[], isStill: boolean, onTooSlow: () => void) {
+  setDetail(isPhone() ? PHONE_DETAIL : 1)
   const renderer = createRenderer(canvas)
   if (!renderer) return null
   orrery().forEach((part, i) => renderer.load(i, part))
@@ -25,7 +28,7 @@ export function startMachine(canvas: HTMLCanvasElement, area: HTMLElement, label
   let run = 0 // seconds of clockwork, which a drag can wind on or back
   let speed = 1
   let isVisible = true
-  let drag: { id: number; x: number; at: number } | null = null
+  let drag: { id: number; x: number; at: number; isMoving: boolean } | null = null
   const lean = { x: 0, y: 0, toX: 0, toY: 0 }
 
   const draw = (time: number) => {
@@ -75,14 +78,14 @@ export function startMachine(canvas: HTMLCanvasElement, area: HTMLElement, label
     frame = requestAnimationFrame(tick)
     if (last) slowness += (Math.min(now - last, 250) - slowness) * 0.03
     if (slowness > 100) return onTooSlow()
-    if (slowness > 30 && sharpness > 1) {
+    if (slowness > 36 && sharpness > 1) {
       sharpness = 1
       resize()
     }
     const dt = Math.min((now - (last || now)) / 1000, 0.05)
     last = now
     // After a push it keeps spinning, then settles back to its own pace.
-    if (!drag) {
+    if (!drag?.isMoving) {
       speed += (1 - speed) * (1 - Math.exp(-dt * 1.3))
       run += dt * speed
     }
@@ -105,7 +108,10 @@ export function startMachine(canvas: HTMLCanvasElement, area: HTMLElement, label
 
   const onDown = (event: PointerEvent) => {
     if (event.button || isStill) return
-    drag = { id: event.pointerId, x: event.clientX, at: event.timeStamp }
+    // A finger may only be scrolling past, so wait until it moves sideways.
+    const isMoving = event.pointerType !== 'touch'
+    drag = { id: event.pointerId, x: event.clientX, at: event.timeStamp, isMoving }
+    if (!isMoving) return
     speed = 0
     area.setPointerCapture(event.pointerId)
   }
@@ -116,12 +122,17 @@ export function startMachine(canvas: HTMLCanvasElement, area: HTMLElement, label
       lean.toY = (event.clientY - box.top) / box.height - 0.5
     }
     if (drag?.id !== event.pointerId) return
+    if (!drag.isMoving) {
+      if (Math.abs(event.clientX - drag.x) < 8) return
+      speed = 0
+      drag = { ...drag, x: event.clientX, at: event.timeStamp, isMoving: true }
+    }
     // Pulling to the right brings the front of the machine to the right.
     const wound = ((drag.x - event.clientX) / width) * 30
     const seconds = Math.max(0.008, (event.timeStamp - drag.at) / 1000)
     run += wound
     speed = speed * 0.6 + Math.max(-45, Math.min(45, wound / seconds)) * 0.4
-    drag = { id: drag.id, x: event.clientX, at: event.timeStamp }
+    drag = { ...drag, x: event.clientX, at: event.timeStamp }
   }
   const onUp = (event: PointerEvent) => {
     if (drag?.id === event.pointerId) drag = null

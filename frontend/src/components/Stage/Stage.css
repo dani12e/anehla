@@ -13,6 +13,21 @@
     height: 100%;
 }
 
+/* On a phone the canvas is part of the page and scrolls with it. */
+.stage {
+    position: relative;
+}
+
+.stage-canvas.is-attached {
+    position: absolute;
+    inset: 0;
+    overflow: clip;
+}
+
+.stage-canvas.is-attached canvas {
+    position: absolute;
+}
+
 .stage .home > section > * {
     position: relative;
     z-index: 2;
@@ -42,6 +57,8 @@
     from { opacity: 0; }
 }
 
-.is-live .stages {
-    margin-top: 44px;
+@media (min-width: 681px) {
+    .is-live .stages {
+        margin-top: 44px;
+    }
 }
